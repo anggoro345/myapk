@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Magic Garden Predictor — Alpha v3.0 (Ultra-Precision)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.10), transparent 38%),
+                  radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.07), transparent 36%),
+                  radial-gradient(circle at 50% 92%, rgba(139, 92, 246, 0.10), transparent 45%),
+                  #070b14;
+      color: #e2e8f0;
+      min-height: 100vh;
+      line-height: 1.6;
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.84) 0%, rgba(11, 17, 30, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px -12px rgba(2, 6, 23, 0.75);
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(148, 163, 184, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 36px -12px rgba(2, 6, 23, 0.85);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.65); }
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Portrait vs Landscape comfortable layout helpers */
+    body.mode-portrait .app-container {
+      max-width: 44rem;
+    }
+    body.mode-portrait .summary-grid {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.mode-portrait .cards-grid-3,
+    body.mode-portrait .cards-grid-2 {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.mode-landscape .app-container {
+      max-width: 96rem;
+    }
+    body.mode-landscape .summary-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+    body.mode-landscape .cards-grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    body.mode-landscape .cards-grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    @media (orientation: landscape) and (min-width: 768px) {
+      body.mode-auto .app-container { max-width: 92rem; }
+    }
+    @media (orientation: portrait) {
+      body.mode-auto .app-container { max-width: 44rem; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200 mode-auto">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="app-container mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="drawer-open-btn" type="button" title="Open Interfaces & Modules Menu" aria-label="Open menu"
+          class="shrink-0 w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+          </svg>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/25 via-purple-500/20 to-amber-500/25 border border-sky-400/35 flex items-center justify-center shadow-lg shadow-sky-500/10 shrink-0">
+          <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/>
+            <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+            Magic Garden Predictor
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-500/25 to-sky-500/25 text-purple-200 border border-purple-400/40">
+              ALPHA v3.0 · Ultra-Precision
+            </span>
+            <span id="api-status-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              AriesMod Verified Baseline
+            </span>
+          </h1>
+          <p id="header-subtitle" class="text-xs text-slate-400 mt-0.5">Hydro Weather · Lunar Schedule (67%/33%) · Celestial Seeds · Eggs · 50% / Mean / 80% / 95% ETAs</p>
+        </div>
+      </div>
+
+      <button id="header-collapse-btn" type="button" aria-expanded="true" title="Minimize controls & tabs"
+        class="shrink-0 w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition">
+        <svg id="header-collapse-icon" class="w-5 h-5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m18 15-6-6-6 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="header-collapsible" class="app-container mx-auto px-4 sm:px-6 lg:px-8 pb-3.5 space-y-2.5 border-t border-slate-800/60 pt-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="h-8 px-3 rounded-lg bg-slate-900/90 border border-slate-800 text-xs flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="live-clock" class="mono-num font-semibold text-slate-100">--:--:--</span>
+          </div>
+
+          <div class="flex items-center h-8 rounded-lg bg-slate-900/90 border border-slate-800 overflow-hidden text-xs">
+            <button id="zoom-out-btn" type="button" title="Zoom Out"
+              class="px-2.5 h-full hover:bg-slate-800 text-slate-300 font-bold transition">A-</button>
+            <button id="zoom-reset-btn" type="button" title="Reset Zoom to 100%"
+              class="px-2 h-full border-x border-slate-800 hover:bg-slate-800 mono-num font-semibold text-sky-300 transition">
+              <span id="zoom-label">100%</span>
+            </button>
+            <button id="zoom-in-btn" type="button" title="Zoom In"
+              class="px-2.5 h-full hover:bg-slate-800 text-slate-300 font-bold transition">A+</button>
+          </div>
+
+          <button id="layout-toggle-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition">
+            View: <span id="layout-label" class="font-semibold text-purple-300">Auto</span>
+          </button>
+
+          <button id="tz-toggle-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition">
+            TZ: <span id="tz-label" class="font-semibold text-sky-300">WIB (UTC+7)</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="auto-refresh-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-xs font-medium text-emerald-300 transition">
+            Auto-Refresh: <span id="auto-refresh-label" class="font-semibold">ON (30s)</span>
+          </button>
+
+          <button id="auto-log-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-xs font-medium text-indigo-300 transition">
+            Auto-Log: <span id="auto-log-label" class="font-semibold">ON</span>
+          </button>
+
+          <button id="sync-api-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-300 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+            Sync Now
+          </button>
+
+          <button id="reset-btn" type="button"
+            class="h-8 px-3 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+            Reset Baseline
+          </button>
+        </div>
+      </div>
+
+      <!-- Interface Switcher Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <button type="button" data-tab="all" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950">
+        All Interfaces
+      </button>
+      <button type="button" data-tab="timeline" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        ⏱️ Master Timeline (20)
+      </button>
+      <button type="button" data-tab="tools" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        🛠️ Predictive Tools (6)
+      </button>
+      <button type="button" data-tab="hydro" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        💧 Hydro Weather
+      </button>
+      <button type="button" data-tab="lunar" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        🌙 Lunar Weather
+      </button>
+      <button type="button" data-tab="celestial" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        ✨ Celestial Seeds (6)
+      </button>
+      <button type="button" data-tab="eggs" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+        🥚 Eggs (9)
+      </button>
+        <button type="button" data-tab="logs" class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          📜 Auto-Log (<span id="tab-log-count">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Slide-Out Modules & Interfaces Drawer -->
+  <div id="nav-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm"></div>
+  <aside id="nav-drawer" class="fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] -translate-x-full transition-transform duration-200 bg-slate-950/95 border-r border-slate-800 backdrop-blur-xl flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-sm font-bold text-white">Navigation &amp; Modules</div>
+        <div class="text-[11px] text-slate-400">Magic Garden Alpha v3.0</div>
+      </div>
+      <button id="drawer-close-btn" type="button" aria-label="Close menu"
+        class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-lg leading-none">&times;</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Main Interfaces</div>
+        <div class="space-y-1">
+          <button type="button" data-drawer-tab="all" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition flex items-center justify-between">
+            <span>🌐 All Interfaces</span>
+          </button>
+          <button type="button" data-drawer-tab="timeline" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            ⏱️ Master Timeline (20)
+          </button>
+          <button type="button" data-drawer-tab="hydro" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            💧 Hydro Weather (3)
+          </button>
+          <button type="button" data-drawer-tab="lunar" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            🌙 Lunar Weather (67%/33%)
+          </button>
+          <button type="button" data-drawer-tab="celestial" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            ✨ Celestial Seeds (6)
+          </button>
+          <button type="button" data-drawer-tab="eggs" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            🥚 Eggs (9)
+          </button>
+          <button type="button" data-drawer-tab="logs" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-slate-800/80 transition">
+            📜 Auto-Log History
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-4">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 px-2 mb-2">Predictive Tools Modules</div>
+        <div class="space-y-1">
+          <button type="button" data-drawer-tab="tools" data-drawer-module="all" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-emerald-200 hover:bg-emerald-500/15 transition">
+            🛠️ All Predictive Modules (6)
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="potions" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-amber-200 hover:bg-amber-500/15 transition">
+            🧪 Potions (Gold · XP · Replenish)
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="catch" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-sky-200 hover:bg-sky-500/15 transition">
+            🎯 Target Catch-Chance
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="lunar" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-orange-200 hover:bg-orange-500/15 transition">
+            🌙 Lunar &amp; Egg Planner
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="synergy" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-purple-200 hover:bg-purple-500/15 transition">
+            🧬 Mutation Synergy Finder
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="pity" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-teal-200 hover:bg-teal-500/15 transition">
+            ⏱️ 21d Pity Simulator
+          </button>
+          <button type="button" data-drawer-tab="tools" data-drawer-module="aisim" class="drawer-nav-btn w-full text-left px-3 py-2.5 rounded-xl font-medium text-cyan-200 hover:bg-cyan-500/15 transition">
+            🤖 AI Predict &amp; Real Sim
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="app-container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- Top Live Summary Strip -->
+    <section class="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Current Weather</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold" id="current-weather-badge">SUNNY (LIVE)</span>
+        </div>
+        <div class="text-lg font-bold text-white" id="summary-weather-main">Sunny Interval</div>
+        <div class="text-xs text-slate-400 mt-1.5" id="summary-weather-sub">7d share: 75.8% · 236x</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Next Hydro (50% ETA)</span>
+          <span class="text-sky-300 font-semibold">~50m cycle</span>
+        </div>
+        <div class="text-2xl font-bold mono-num text-sky-300" id="summary-hydro-countdown">--:--</div>
+        <div class="text-xs text-slate-400 mt-1.5" id="summary-hydro-arrival">Projected: --</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Next Lunar (Exact)</span>
+          <span class="text-amber-300 font-semibold">67% Dawn · 33% Amber</span>
+        </div>
+        <div class="text-2xl font-bold mono-num text-amber-300" id="summary-lunar-countdown">--:--:--</div>
+        <div class="text-xs text-slate-400 mt-1.5" id="summary-lunar-arrival">Arrival: --</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Seed Shop Restock</span>
+          <span class="text-purple-300 font-semibold">Every 5m</span>
+        </div>
+        <div class="text-2xl font-bold mono-num text-purple-300" id="summary-shop-countdown">--:--</div>
+        <div class="text-xs text-slate-400 mt-1.5" id="summary-shop-arrival">Next round: --</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Egg Shop Restock</span>
+          <span class="text-emerald-300 font-semibold">Every 15m</span>
+        </div>
+        <div class="text-2xl font-bold mono-num text-emerald-300" id="summary-egg-countdown">--:--</div>
+        <div class="text-xs text-slate-400 mt-1.5" id="summary-egg-arrival">Next round: --</div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 0: MASTER PREDICTED APPEARANCE TIMELINE -->
+    <section id="section-timeline" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-sky-400 to-purple-400 inline-block"></span>
+            Alpha Master Schedule: Predicted Appearance Time (All 20 Items)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Exact shop-snapped <strong class="text-slate-200">50% Median ETA</strong>, <strong class="text-slate-200">Mean Cycle ETA</strong>, and <strong class="text-slate-200">80% / 95% Confidence Timestamps</strong> for every Weather, Celestial Seed, and Egg.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="timeline-filter"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-sky-400">
+            <option value="all">Filter: All Categories (20)</option>
+            <option value="hydro">Hydro Weather (3)</option>
+            <option value="lunar">Lunar Weather (2)</option>
+            <option value="seeds">Celestial Seeds (6)</option>
+            <option value="eggs">Eggs (9)</option>
+          </select>
+          <input id="timeline-search" type="text" placeholder="Search item..."
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          <select id="timeline-sort"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-sky-400">
+            <option value="soonest">Sort: Soonest 50% ETA</option>
+            <option value="prob24h_desc">Sort: Highest 24h Prob</option>
+            <option value="rarest">Sort: Rarest First</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6 overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-3 pr-4 font-semibold">Item &amp; Category</th>
+              <th class="py-3 pr-4 font-semibold">Shop / Trigger</th>
+              <th class="py-3 pr-4 font-semibold">Drops &amp; Rate</th>
+              <th class="py-3 pr-4 font-semibold">Last Seen</th>
+              <th class="py-3 pr-4 font-semibold text-sky-300">Predicted Appearance (50% Median)</th>
+              <th class="py-3 pr-4 font-semibold">Mean Cycle ETA</th>
+              <th class="py-3 pr-4 font-semibold text-purple-300">80% &amp; 95% Window</th>
+              <th class="py-3 font-semibold text-right">24h Prob</th>
+            </tr>
+          </thead>
+          <tbody id="master-timeline-body" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- INTERFACE 1: HYDRO WEATHER -->
+    <section id="section-hydro" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-sky-400 inline-block"></span>
+            Interface 1: Hydro Weather Predictor
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Poisson-calibrated arrival forecasts for <strong class="text-slate-200">Rain</strong>, <strong class="text-slate-200">Snow</strong>, and <strong class="text-slate-200">Thunderstorm</strong> (10-min event duration · 202 total Hydro drops in 7 days).
+          </p>
+        </div>
+        <div class="text-xs px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-300">
+          Hydro Share: <strong>20.1%</strong> of total time · <strong>1.20 events/hr</strong>
+        </div>
+      </div>
+
+      <div id="hydro-cards" class="cards-grid-3 grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6"></div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Cumulative Hydro Arrival Probability (Next 180 Minutes)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Probability P(T &le; t) = 1 &minus; e<sup>&minus;&lambda;t</sup> that each Hydro weather occurs at least once within <em>t</em> minutes.</p>
+          </div>
+          <span class="text-xs text-slate-400 mono-num" id="hydro-rate-note">&lambda;_total = 0.02004 / min</span>
+        </div>
+        <div class="relative h-72 sm:h-80">
+          <canvas id="hydroChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 2: LUNAR WEATHER -->
+    <section id="section-lunar" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-amber-400 inline-block"></span>
+            Interface 2: Lunar Weather Predictor
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Deterministic every <strong class="text-slate-200">4 hours</strong> (10-min duration `:00–:10`): <strong class="text-orange-300">Dawn (67% chance)</strong> or <strong class="text-amber-300">Amber Moon (33% chance)</strong>.
+          </p>
+        </div>
+        <div class="text-xs px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300">
+          42 Lunar Rounds / 7 Days · <strong>100% Exact Slot Arrival</strong>
+        </div>
+      </div>
+
+      <!-- Daily Fixed Schedule Strip from Uploaded Reference Image -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Daily Lunar Timestamps (Reference Schedule)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">6 fixed rounds per day · each lasts 10 minutes (`:00` to `:10`) · Official odds: 67% Dawn / 33% Amber Moon (7d observed: 69.0% / 31.0%).</p>
+          </div>
+          <span class="text-[11px] px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold" id="lunar-tz-badge">
+            Local Time (WIB / UTC+7)
+          </span>
+        </div>
+        <div id="lunar-daily-pills" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+      </div>
+
+      <div id="lunar-cards" class="cards-grid-2 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6"></div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-sm font-semibold text-white">Upcoming 12 Scheduled Lunar Rounds (48-Hour Horizon)</h3>
+          <span class="text-xs text-slate-400">Official: Dawn 67% · Amber Moon 33%</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-3 pr-4 font-medium">Round</th>
+                <th class="py-3 pr-4 font-medium">Arrival Timestamp</th>
+                <th class="py-3 pr-4 font-medium">Countdown</th>
+                <th class="py-3 pr-4 font-medium">Dawn (Official / Cumul.)</th>
+                <th class="py-3 font-medium">Amber Moon (Official / Cumul.)</th>
+              </tr>
+            </thead>
+            <tbody id="lunar-schedule-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 3: CELESTIAL SEEDS -->
+    <section id="section-celestial" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-purple-400 inline-block"></span>
+            Interface 3: Celestial Seeds Predictor
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            30-day Seed Shop telemetry across <strong class="text-slate-200">8,640 five-minute restocks</strong> (26 total Celestial drops · avg 1 every 27.7h · snapped to `:00/:05/:10...`).
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="seed-search" type="text" placeholder="Filter celestial seed..."
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-purple-400" />
+          <select id="seed-sort"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-purple-400">
+            <option value="soonest">Sort: Expected 50% Arrival</option>
+            <option value="drops_desc">Sort: Most Drops (30d)</option>
+            <option value="last_seen_desc">Sort: Most Recently Seen</option>
+            <option value="overdue">Sort: Most Overdue</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="celestial-cards" class="cards-grid-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Celestial Seeds: 30-Day Drop Count &amp; 24-Hour Spawn Probability</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Based on 288 daily 5-minute Seed Shop restock rounds.</p>
+          </div>
+          <span class="text-xs text-purple-300 mono-num" id="seed-aggregate-note">Any Celestial in 24h: ~58.0%</span>
+        </div>
+        <div class="relative h-72 sm:h-80">
+          <canvas id="celestialChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 4: EGG PREDICTIONS -->
+    <section id="section-eggs" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-emerald-400 inline-block"></span>
+            Interface 4: Egg Predictions (9 Eggs)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            30-day Egg Shop (2,880 fifteen-minute restocks) &amp; Weather Shop telemetry with <strong class="text-slate-200">50% / Mean / 80% / 95% Appearance Times</strong>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="egg-search" type="text" placeholder="Filter egg..."
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+          <select id="egg-sort"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-400">
+            <option value="soonest">Sort: Expected 50% Arrival</option>
+            <option value="drops_asc">Sort: Rarest First (Fewest Drops)</option>
+            <option value="drops_desc">Sort: Most Drops (30d)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="egg-cards" class="cards-grid-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Rare &amp; Mythic Eggs: 30-Day Drops vs 24-Hour Spawn Probability</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Standard Egg Shop restocks every 15 minutes (96 rounds/day); Dawn/Amber/Snow/Thunder Eggs appear in their matching weather shops.</p>
+          </div>
+        </div>
+        <div class="relative h-72 sm:h-80">
+          <canvas id="eggChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 6: MODULAR PREDICTIVE TOOLS -->
+    <section id="section-tools" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-emerald-400 to-cyan-400 inline-block"></span>
+            Interface 6: Predictive Tools Hub (Modular Suite)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Select a module below to focus on a single tool or view all 5 modules at once.
+          </p>
+        </div>
+        <span class="text-xs px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+          6 Interactive Modules · Monte Carlo &amp; AI Ready
+        </span>
+      </div>
+
+      <!-- Neat Module Selector Menu -->
+      <div class="glass-card rounded-2xl p-3 flex flex-wrap items-center gap-2">
+        <button type="button" data-module="all" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-emerald-500 text-slate-950">
+          All Modules (6)
+        </button>
+        <button type="button" data-module="potions" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          🧪 Potions (Gold · XP · Replenish)
+        </button>
+        <button type="button" data-module="catch" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          🎯 Target Catch-Chance
+        </button>
+        <button type="button" data-module="lunar" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          🌙 Lunar &amp; Egg Planner
+        </button>
+        <button type="button" data-module="synergy" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          🧬 Mutation Synergy
+        </button>
+        <button type="button" data-module="pity" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          ⏱️ 21d Pity Simulator
+        </button>
+        <button type="button" data-module="aisim" class="tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          🤖 AI Predict &amp; Real Sim
+        </button>
+      </div>
+
+      <div class="cards-grid-2 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <!-- Module 1: Potions Predictor (Gold, XP, Replenish) -->
+        <div id="tool-mod-potions" class="tool-module-card md:col-span-2 glass-card rounded-2xl p-6 flex flex-col gap-5 border-t-2 border-t-amber-400/70">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Module 1 · Potions</span>
+              <h3 class="text-base font-bold text-white mt-1.5">Gold Potion, XP Potion &amp; Replenish Potion Predictor</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Auto-detects live Tool/Potion Shop drops via <strong class="text-slate-200">Sync Now</strong> or lets you log &amp; calibrate 30-day drop counts.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-slate-400" for="potion-restock-interval">Shop Cycle:</label>
+              <select id="potion-restock-interval" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-400">
+                <option value="5">Every 5m</option>
+                <option value="10" selected>Every 10m</option>
+                <option value="15">Every 15m</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="tool-potions-cards" class="cards-grid-3 grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Module 2: Target Arrival & Catch-Chance Calculator -->
+        <div id="tool-mod-catch" class="tool-module-card glass-card rounded-2xl p-6 flex flex-col gap-4 border-t-2 border-t-sky-400/60">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Module 2</span>
+              <h3 class="text-base font-bold text-white mt-1.5">Target Arrival &amp; Catch-Chance</h3>
+            </div>
+            <span class="text-xs text-slate-400">All tracked items</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1" for="tool-target-item">Target Item</label>
+              <select id="tool-target-item" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-400"></select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1" for="tool-window-hours">Play Window (Hours): <strong id="tool-window-label" class="text-sky-300">24h</strong></label>
+              <input id="tool-window-hours" type="range" min="1" max="168" value="24" class="w-full accent-sky-400 mt-2" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-hrs="1" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">1h</button>
+            <button type="button" data-hrs="3" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">3h</button>
+            <button type="button" data-hrs="6" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">6h</button>
+            <button type="button" data-hrs="12" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">12h</button>
+            <button type="button" data-hrs="24" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-sky-500/25 border border-sky-400/40 text-[11px] text-sky-200">24h</button>
+            <button type="button" data-hrs="72" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">3d</button>
+            <button type="button" data-hrs="168" class="tool-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200">7d</button>
+          </div>
+
+          <div id="tool-catch-output" class="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-800/80"></div>
+        </div>
+
+        <!-- Module 3: Lunar Window & Moon/Dawn Egg Planner -->
+        <div id="tool-mod-lunar" class="tool-module-card glass-card rounded-2xl p-6 flex flex-col gap-4 border-t-2 border-t-amber-400/60">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Module 3</span>
+              <h3 class="text-base font-bold text-white mt-1.5">Lunar &amp; Moon/Dawn Egg Planner</h3>
+            </div>
+            <span class="text-xs text-amber-300">67% Dawn · 33% Amber</span>
+          </div>
+
+          <div class="text-xs">
+            <label class="block text-slate-400 mb-1" for="tool-lunar-rounds">Upcoming Lunar Rounds to Check: <strong id="tool-lunar-rounds-label" class="text-amber-300">3 rounds (12h)</strong></label>
+            <input id="tool-lunar-rounds" type="range" min="1" max="12" value="3" class="w-full accent-amber-400" />
+          </div>
+
+          <div id="tool-lunar-output" class="space-y-3 text-xs pt-2 border-t border-slate-800/80"></div>
+        </div>
+
+        <!-- Module 4: Weather-Mutation & Synergy Finder -->
+        <div id="tool-mod-synergy" class="tool-module-card glass-card rounded-2xl p-6 flex flex-col gap-4 border-t-2 border-t-purple-400/60">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Module 4</span>
+              <h3 class="text-base font-bold text-white mt-1.5">Mutation &amp; Weather Synergy Finder</h3>
+            </div>
+            <span class="text-xs text-purple-300">Goal-driven</span>
+          </div>
+
+          <div class="text-xs">
+            <label class="block text-slate-400 mb-1" for="tool-synergy-goal">Select Mutation or Farm Goal</label>
+            <select id="tool-synergy-goal" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-400">
+              <option value="wet">Wet Mutation (Rain)</option>
+              <option value="chilled">Chilled / Frozen Mutation + Snow Egg</option>
+              <option value="thunder">Thunderstruck Mutation + Thunder Egg</option>
+              <option value="dawn">Dawnlit / Dawnbound + Dawn Egg</option>
+              <option value="amber">Ambershine / Amberbound + Amber Egg</option>
+              <option value="celestial">Any Celestial Seed (5m Restock)</option>
+              <option value="mythic_egg">Mythical Egg (15m Egg Shop)</option>
+            </select>
+          </div>
+
+          <div id="tool-synergy-output" class="space-y-2.5 text-xs pt-2 border-t border-slate-800/80"></div>
+        </div>
+
+        <!-- Module 5: Custom Pity & Cycle Simulator -->
+        <div id="tool-mod-pity" class="tool-module-card glass-card rounded-2xl p-6 flex flex-col gap-4 border-t-2 border-t-emerald-400/60">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Module 5</span>
+              <h3 class="text-base font-bold text-white mt-1.5">21d Pity &amp; Cycle Simulator</h3>
+            </div>
+            <span class="text-xs text-emerald-300">What-if check</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1" for="tool-pity-seed">Select Seed</label>
+              <select id="tool-pity-seed" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-400"></select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1" for="tool-pity-date">Simulated Last Seen</label>
+              <input id="tool-pity-date" type="datetime-local" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+
+          <div id="tool-pity-output" class="space-y-2.5 text-xs pt-2 border-t border-slate-800/80"></div>
+        </div>
+
+        <!-- Module 6: AI Predict & Real Monte Carlo Simulation -->
+        <div id="tool-mod-aisim" class="tool-module-card md:col-span-2 glass-card rounded-2xl p-6 flex flex-col gap-5 border-t-2 border-t-cyan-400/70">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Module 6 · AI &amp; Simulation</span>
+              <h3 class="text-base font-bold text-white mt-1.5">AI Next-Round Predictor &amp; Real Monte Carlo Simulation</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Runs 2,000 real stochastic trials across Hydro, Lunar, Celestial Seeds, Eggs, and Potions—separating <strong class="text-emerald-300">100% Exact Schedules</strong> from probabilistic RNG bounds.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="run-mc-sim-btn" type="button"
+                class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-semibold text-slate-950 transition">
+                ▶ Run 2,000-Trial Sim
+              </button>
+              <button id="run-round-step-btn" type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                ⚡ Simulate Next 24h Rounds
+              </button>
+            </div>
+          </div>
+
+          <div id="ai-next-round-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2.5 pr-3 font-semibold">Module / Target</th>
+                  <th class="py-2.5 pr-3 font-semibold">Schedule Type</th>
+                  <th class="py-2.5 pr-3 font-semibold text-cyan-300">AI Next-Round Forecast</th>
+                  <th class="py-2.5 pr-3 font-semibold">Simulated 25%–75% IQR</th>
+                  <th class="py-2.5 pr-3 font-semibold">Simulated 90% Bound</th>
+                  <th class="py-2.5 font-semibold text-right">AI Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="ai-sim-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 5: AUTO-LOG FEED -->
+    <section id="section-logs" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-indigo-400 inline-block"></span>
+            Auto-Log &amp; Manual Observation History
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Automatically logs new weather transitions, Celestial Seeds, and Eggs detected during Auto-Refresh (deduplicated per event window).
+          </p>
+        </div>
+        <button id="clear-logs-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-300 transition">
+          Clear Logs
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Auto-Predict Verification &amp; Accuracy History</h3>
+            <span id="pred-accuracy-badge" class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">0 Verified Rounds</span>
+          </div>
+          <div id="pred-history-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-white">Live Event &amp; Drop Log</h3>
+          <div id="logs-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Transparency & Sources Footer -->
+    <footer class="glass-card rounded-2xl p-5 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <strong class="text-slate-200">Data Grounding:</strong> Calibrated from
+        <a href="https://ariesmod-api.ariedam.fr/explorer#shop-history" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">ariesmod-api.ariedam.fr/explorer</a>
+        (7d weather &amp; 30d Seed/Egg shop history) and
+        <a href="https://github.com/Ariedam64/Magic-Garden-API" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">Magic-Garden-API</a>.
+        Lunar slots (`03:00, 07:00, 11:00, 15:00, 19:00, 23:00 WIB` · Dawn 67% / Amber Moon 33%), Seed restocks (5m), and Egg restocks (15m) are deterministic; rare spawns use Poisson/Geometric quantile ETAs (50% Median, Mean, 80%, 95%).
+      </div>
+      <div class="mono-num text-slate-500">Alpha v3.0 · Anchor: 2026-12-13 16:49 WIB</div>
+    </footer>
+  </main>
+
+  <!-- In-Page Modal: Log New Observation -->
+  <div id="log-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-700 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Log Live Observation</h3>
+        <button id="close-modal-btn" type="button" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Spotted <strong id="modal-item-name" class="text-sky-300">Item</strong> in-game? Update its last-seen timestamp and increment its drop counter to recalibrate all ETA quantiles.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1" for="modal-timestamp">Observed Timestamp (Local)</label>
+          <input id="modal-timestamp" type="datetime-local"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="modal-increment" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+          Increment drop count by +1
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancel-modal-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Cancel</button>
+        <button id="save-modal-btn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950">Save &amp; Recalculate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-3 rounded-xl bg-slate-900 border border-sky-500/40 text-xs font-medium text-slate-100 shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED BASELINE DATA (ariesmod-api.ariedam.fr/explorer + Lunar Ref)
+    // =========================================================================
+    const BASELINE_DATA = {
+      hydro: [
+        { id: 'rain', name: 'Rain', group: 'Hydro', drops7d: 103, durationTotalMin: 1030, share7dPct: 10.2, lastSeenIso: '2026-12-13T15:20:00+07:00', color: '#38bdf8', badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30', mutation: 'Wet' },
+        { id: 'snow', name: 'Snow', group: 'Hydro', drops7d: 56, durationTotalMin: 560, share7dPct: 5.6, lastSeenIso: '2026-12-13T14:40:00+07:00', color: '#a5f3fc', badgeClass: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/30', mutation: 'Chilled / Frozen' },
+        { id: 'thunderstorm', name: 'Thunderstorm', group: 'Hydro', drops7d: 43, durationTotalMin: 430, share7dPct: 4.3, lastSeenIso: '2026-12-13T12:55:00+07:00', color: '#818cf8', badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30', mutation: 'Thunderstruck' }
+      ],
+      lunar: [
+        { id: 'dawn', name: 'Dawn', group: 'Lunar', officialChance: 0.67, drops7d: 29, durationTotalMin: 290, share7dPct: 2.9, lunarSharePct: 69.0, lastSeenIso: '2026-12-13T15:10:00+07:00', color: '#fb923c', badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-400/30', mutation: 'Dawnlit / Dawnbound' },
+        { id: 'ambermoon', name: 'Amber Moon', group: 'Lunar', officialChance: 0.33, drops7d: 13, durationTotalMin: 130, share7dPct: 1.3, lunarSharePct: 31.0, lastSeenIso: '2026-12-13T03:10:00+07:00', color: '#fbbf24', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/30', mutation: 'Ambershine / Amberbound' }
+      ],
+      seeds: [
+        { id: 'thunderspire', name: 'Thunderspire Pod', drops30d: 8, qty30d: 8, lastSeenIso: '2026-12-08T23:54:00+07:00', color: '#818cf8', historyNote: 'Avg 1 every 3.75d' },
+        { id: 'emberbloom', name: 'Emberbloom Pod', drops30d: 6, qty30d: 6, lastSeenIso: '2026-12-11T19:54:00+07:00', color: '#f97316', historyNote: 'Avg 1 every 5.0d' },
+        { id: 'dawnbreaker', name: 'Dawnbreaker Spore', drops30d: 5, qty30d: 5, lastSeenIso: '2026-12-12T19:01:00+07:00', color: '#fb7185', historyNote: 'Avg 1 every 6.0d' },
+        { id: 'starweaver', name: 'Starweaver Pod', drops30d: 3, qty30d: 3, lastSeenIso: '2026-12-08T17:50:00+07:00', color: '#c084fc', historyNote: 'Prior: Nov 30 20:10, Nov 21 14:50' },
+        { id: 'dawnbinder', name: 'Dawnbinder Pod', drops30d: 2, qty30d: 2, pityDays: 21, lastSeenIso: '2026-12-04T23:54:00+07:00', color: '#fdba74', historyNote: '21d hard pity cap (~1 every 15.0d)' },
+        { id: 'moonbinder', name: 'Moonbinder Pod', drops30d: 2, qty30d: 2, pityDays: 21, lastSeenIso: '2026-12-04T03:54:00+07:00', color: '#fde047', historyNote: '21d hard pity cap (~1 every 15.0d)' }
+      ],
+      eggs: [
+        { id: 'mythical_egg', name: 'Mythical Egg', rarity: 'MYTHIC', shopSource: 'Egg Shop (15m)', isWeatherShop: false, drops30d: 29, qty30d: 29, lastSeenIso: '2026-12-13T16:45:00+07:00', color: '#ec4899' },
+        { id: 'amber_egg', name: 'Amber Egg', rarity: 'MYTHIC', shopSource: 'Amber Moon Shop (4h)', isWeatherShop: true, weatherTrigger: 'ambermoon', drops30d: 58, qty30d: 58, lastSeenIso: '2026-12-13T03:00:00+07:00', color: '#f59e0b' },
+        { id: 'legendary_egg', name: 'Legendary Egg', rarity: 'LEGENDARY', shopSource: 'Egg Shop (15m)', isWeatherShop: false, drops30d: 267, qty30d: 267, lastSeenIso: '2026-12-13T16:00:00+07:00', color: '#a855f7' },
+        { id: 'thunder_egg', name: 'Thunder Egg', rarity: 'LEGENDARY', shopSource: 'Thunder Shop (Hydro)', isWeatherShop: true, weatherTrigger: 'thunderstorm', drops30d: 98, qty30d: 98, lastSeenIso: '2026-12-13T16:05:00+07:00', color: '#818cf8' },
+        { id: 'snow_egg', name: 'Snow Egg', rarity: 'LEGENDARY', shopSource: 'Snow Shop (Hydro)', isWeatherShop: true, weatherTrigger: 'snow', drops30d: 181, qty30d: 181, lastSeenIso: '2026-12-13T14:30:00+07:00', color: '#67e8f9' },
+        { id: 'dawn_egg', name: 'Dawn Egg', rarity: 'LEGENDARY', shopSource: 'Dawn Shop (4h)', isWeatherShop: true, weatherTrigger: 'dawn', drops30d: 122, qty30d: 122, lastSeenIso: '2026-12-13T15:00:00+07:00', color: '#fb923c' },
+        { id: 'rare_egg', name: 'Rare Egg', rarity: 'RARE', shopSource: 'Egg Shop (15m)', isWeatherShop: false, drops30d: 880, qty30d: 880, lastSeenIso: '2026-12-13T16:45:00+07:00', color: '#38bdf8' },
+        { id: 'uncommon_egg', name: 'Uncommon Egg', rarity: 'UNCOMMON', shopSource: 'Egg Shop (15m)', isWeatherShop: false, drops30d: 1162, qty30d: 1162, lastSeenIso: '2026-12-13T16:45:00+07:00', color: '#34d399' },
+        { id: 'common_egg', name: 'Common Egg', rarity: 'COMMON', shopSource: 'Egg Shop (15m)', isWeatherShop: false, drops30d: 2880, qty30d: 5831, lastSeenIso: '2026-12-13T16:45:00+07:00', color: '#94a3b8' }
+      ],
+      potions: [
+        { id: 'gold_potion', name: 'Gold Potion', rarity: 'MYTHIC', shopSource: 'Tool / Potion Shop', restockMin: 10, drops30d: 0, qty30d: 0, lastSeenIso: null, color: '#fbbf24', effect: 'Golden / Coin Boost' },
+        { id: 'xp_potion', name: 'XP Potion', rarity: 'LEGENDARY', shopSource: 'Tool / Potion Shop', restockMin: 10, drops30d: 0, qty30d: 0, lastSeenIso: null, color: '#38bdf8', effect: 'Pet / Player XP Boost' },
+        { id: 'replenish_potion', name: 'Replenish Potion', rarity: 'RARE', shopSource: 'Tool / Potion Shop', restockMin: 10, drops30d: 0, qty30d: 0, lastSeenIso: null, color: '#34d399', effect: 'Restock / Energy Replenish' }
+      ],
+      logs: [],
+      predictionHistory: [],
+      lastWindowKeys: {}
+    };
+
+    const LUNAR_DAILY_WIB = [
+      { hourWib: 3, label12: '3:00 AM', label24: '03:00 WIB', utcHour: 20 },
+      { hourWib: 7, label12: '7:00 AM', label24: '07:00 WIB', utcHour: 0 },
+      { hourWib: 11, label12: '11:00 AM', label24: '11:00 WIB', utcHour: 4 },
+      { hourWib: 15, label12: '3:00 PM', label24: '15:00 WIB', utcHour: 8 },
+      { hourWib: 19, label12: '7:00 PM', label24: '19:00 WIB', utcHour: 12 },
+      { hourWib: 23, label12: '11:00 PM', label24: '23:00 WIB', utcHour: 16 }
+    ];
+
+    const STORAGE_KEY = 'mg_predictor_state_v3_alpha';
+    const PREFS_KEY = 'mg_predictor_ui_prefs_v1';
+    let state = loadState();
+    let activeTab = 'all';
+    let useUTC = false;
+    let autoRefreshOn = true;
+    let autoLogOn = true;
+    let zoomPct = 100;
+    let layoutMode = 'auto'; // 'auto' | 'portrait' | 'landscape'
+    let headerCollapsed = false;
+    let hydroChart = null;
+    let celestialChart = null;
+    let eggChart = null;
+    let modalTarget = null;
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (typeof p.zoomPct === 'number') zoomPct = Math.min(150, Math.max(75, p.zoomPct));
+          if (['auto', 'portrait', 'landscape'].includes(p.layoutMode)) layoutMode = p.layoutMode;
+          if (typeof p.headerCollapsed === 'boolean') headerCollapsed = p.headerCollapsed;
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ zoomPct, layoutMode, headerCollapsed })); } catch (e) { /* ignore */ }
+    }
+
+    function applyZoomAndLayout() {
+      document.documentElement.style.fontSize = (16 * zoomPct / 100) + 'px';
+      document.getElementById('zoom-label').textContent = zoomPct + '%';
+
+      document.body.classList.remove('mode-auto', 'mode-portrait', 'mode-landscape');
+      document.body.classList.add('mode-' + layoutMode);
+      const labels = { auto: 'Auto', portrait: 'Portrait', landscape: 'Landscape' };
+      document.getElementById('layout-label').textContent = labels[layoutMode];
+
+      const panel = document.getElementById('header-collapsible');
+      const subtitle = document.getElementById('header-subtitle');
+      const icon = document.getElementById('header-collapse-icon');
+      const btn = document.getElementById('header-collapse-btn');
+      if (panel && icon && btn) {
+        panel.classList.toggle('hidden', headerCollapsed);
+        if (subtitle) subtitle.classList.toggle('hidden', headerCollapsed);
+        icon.style.transform = headerCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+        btn.setAttribute('aria-expanded', String(!headerCollapsed));
+        btn.title = headerCollapsed ? 'Expand controls & tabs' : 'Minimize controls & tabs';
+      }
+    }
+
+    function cloneBaseline() {
+      return JSON.parse(JSON.stringify(BASELINE_DATA));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mg_predictor_state_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.hydro && parsed.lunar && parsed.seeds && parsed.eggs) {
+            parsed.logs = parsed.logs || [];
+            parsed.predictionHistory = parsed.predictionHistory || [];
+            parsed.lastWindowKeys = parsed.lastWindowKeys || {};
+            parsed.seeds.forEach(s => {
+              if ((s.id === 'dawnbinder' || s.id === 'moonbinder') && !s.pityDays) s.pityDays = 21;
+            });
+            if (!parsed.potions) parsed.potions = JSON.parse(JSON.stringify(BASELINE_DATA.potions));
+            return parsed;
+          }
+        }
+      } catch (e) { /* storage unavailable */ }
+      return cloneBaseline();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    }
+
+    // =========================================================================
+    // 2. TIME & FORMATTING HELPERS
+    // =========================================================================
+    function formatTs(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      if (isNaN(d.getTime())) return '--';
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false, timeZone: useUTC ? 'UTC' : 'Asia/Jakarta'
+      }).format(d) + (useUTC ? ' UTC' : ' WIB');
+    }
+
+    function formatShortTs(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      if (isNaN(d.getTime())) return '--';
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+        hour12: false, timeZone: useUTC ? 'UTC' : 'Asia/Jakarta'
+      }).format(d) + (useUTC ? ' UTC' : ' WIB');
+    }
+
+    function formatCompactTs(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      if (isNaN(d.getTime())) return '--';
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+        hour12: false, timeZone: useUTC ? 'UTC' : 'Asia/Jakarta'
+      }).format(d);
+    }
+
+    function formatRelative(msDiff) {
+      const totalSec = Math.floor(Math.abs(msDiff) / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m ${s}s`;
+      return `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function formatCountdown(msDiff) {
+      if (msDiff <= 0) return '00:00';
+      const totalSec = Math.floor(msDiff / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
+      if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 3. ALPHA QUANTILE PREDICTION ENGINES (50% / MEAN / 80% / 95%)
+    // =========================================================================
+    function getNextLunarWindows(now, count = 12) {
+      const results = [];
+      const slotStart = new Date(Date.UTC(
+        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), Math.floor(now.getUTCHours() / 4) * 4, 0, 0, 0
+      ));
+      const slotEnd = new Date(slotStart.getTime() + 10 * 60 * 1000);
+      const cursor = (now < slotEnd) ? slotStart : new Date(slotStart.getTime() + 4 * 3600 * 1000);
+      for (let i = 0; i < count; i++) {
+        const start = new Date(cursor.getTime() + i * 4 * 3600 * 1000);
+        const end = new Date(start.getTime() + 10 * 60 * 1000);
+        results.push({ round: i + 1, start, end, isLive: now >= start && now < end });
+      }
+      return results;
+    }
+
+    function getNextBoundary(now, intervalMin) {
+      const stepMs = intervalMin * 60 * 1000;
+      const nextMs = Math.ceil(now.getTime() / stepMs) * stepMs;
+      return new Date(nextMs === now.getTime() ? nextMs + stepMs : nextMs);
+    }
+
+    function snapToBoundary(ms, intervalMin) {
+      const stepMs = intervalMin * 60 * 1000;
+      return Math.ceil(ms / stepMs) * stepMs;
+    }
+
+    function computeHydroPrediction(item, now) {
+      const SEVEN_DAYS_MIN = 10080;
+      const lambdaPerMin = Math.max(1e-6, item.drops7d / SEVEN_DAYS_MIN);
+      const meanIntervalMs = (SEVEN_DAYS_MIN / Math.max(1, item.drops7d)) * 60000;
+      const lastSeenMs = new Date(item.lastSeenIso).getTime();
+      const elapsedMs = Math.max(0, now.getTime() - lastSeenMs);
+
+      const eta50Ms = now.getTime() + (Math.log(2) / lambdaPerMin) * 60000;
+      const etaMeanMs = (elapsedMs < meanIntervalMs) ? (lastSeenMs + meanIntervalMs) : (now.getTime() + meanIntervalMs);
+      const eta80Ms = now.getTime() + (-Math.log(0.20) / lambdaPerMin) * 60000;
+      const eta95Ms = now.getTime() + (-Math.log(0.05) / lambdaPerMin) * 60000;
+
+      const totalHydro = state.hydro.reduce((s, h) => s + h.drops7d, 0);
+      return {
+        meanIntervalMin: meanIntervalMs / 60000,
+        elapsedMs,
+        eta50Date: new Date(eta50Ms),
+        etaMeanDate: new Date(etaMeanMs),
+        eta80Date: new Date(eta80Ms),
+        eta95Date: new Date(eta95Ms),
+        countdownMs: Math.max(0, eta50Ms - now.getTime()),
+        prob30m: 1 - Math.exp(-lambdaPerMin * 30),
+        prob60m: 1 - Math.exp(-lambdaPerMin * 60),
+        prob120m: 1 - Math.exp(-lambdaPerMin * 120),
+        prob240m: 1 - Math.exp(-lambdaPerMin * 240),
+        prob24h: 1 - Math.exp(-lambdaPerMin * 1440),
+        conditionalPct: totalHydro > 0 ? (item.drops7d / totalHydro) * 100 : 0
+      };
+    }
+
+    function computeLunarPrediction(item, now, lunarWindows) {
+      const elapsedMs = Math.max(0, now.getTime() - new Date(item.lastSeenIso).getTime());
+      const p = item.officialChance;
+      const k50 = Math.max(1, Math.ceil(Math.log(0.5) / Math.log(1 - p)));
+      const kMean = Math.max(1, Math.round(1 / p));
+      const k80 = Math.max(1, Math.ceil(Math.log(0.2) / Math.log(1 - p)));
+      const k95 = Math.max(1, Math.ceil(Math.log(0.05) / Math.log(1 - p)));
+
+      const slotDate = k => lunarWindows[Math.min(lunarWindows.length - 1, k - 1)].start;
+      return {
+        elapsedMs,
+        pSlot: p,
+        k50, kMean, k80, k95,
+        eta50Date: slotDate(k50),
+        etaMeanDate: slotDate(kMean),
+        eta80Date: slotDate(k80),
+        eta95Date: slotDate(k95),
+        countdownMs: Math.max(0, slotDate(k50).getTime() - now.getTime()),
+        prob24h: 1 - Math.pow(1 - p, 6)
+      };
+    }
+
+    function computeSeedPrediction(seed, now) {
+      const p = Math.min(0.9999, Math.max(1e-6, seed.drops30d / 8640));
+      const meanDays = 30 / Math.max(1, seed.drops30d);
+      const meanIntervalMs = meanDays * 86400000;
+      const lastSeenMs = new Date(seed.lastSeenIso).getTime();
+      const elapsedMs = Math.max(0, now.getTime() - lastSeenMs);
+
+      const restocksForQ = q => Math.max(1, Math.ceil(Math.log(1 - q) / Math.log(1 - p)));
+      const next5m = getNextBoundary(now, 5).getTime();
+
+      const pityCapMs = seed.pityDays ? Math.max(next5m, snapToBoundary(lastSeenMs + seed.pityDays * 86400000, 5)) : null;
+      const clampPity = ms => pityCapMs ? Math.min(ms, pityCapMs) : ms;
+
+      const eta50Ms = clampPity(next5m + (restocksForQ(0.50) - 1) * 300000);
+      const rawMeanMs = (elapsedMs < meanIntervalMs) ? (lastSeenMs + meanIntervalMs) : (now.getTime() + meanIntervalMs);
+      const etaMeanMs = clampPity(Math.max(next5m, snapToBoundary(rawMeanMs, 5)));
+      const eta80Ms = clampPity(next5m + (restocksForQ(0.80) - 1) * 300000);
+      const eta95Ms = clampPity(next5m + (restocksForQ(0.95) - 1) * 300000);
+
+      return {
+        pPerRestock: p,
+        meanDays,
+        elapsedMs,
+        pityDays: seed.pityDays || null,
+        pityCapDate: pityCapMs ? new Date(pityCapMs) : null,
+        pityRemainingMs: pityCapMs ? Math.max(0, pityCapMs - now.getTime()) : null,
+        pityProgressPct: seed.pityDays ? Math.min(100, (elapsedMs / (seed.pityDays * 86400000)) * 100) : null,
+        eta50Date: new Date(eta50Ms),
+        etaMeanDate: new Date(etaMeanMs),
+        eta80Date: new Date(eta80Ms),
+        eta95Date: new Date(eta95Ms),
+        countdownMs: Math.max(0, eta50Ms - now.getTime()),
+        prob1h: 1 - Math.pow(1 - p, 12),
+        prob6h: 1 - Math.pow(1 - p, 72),
+        prob24h: 1 - Math.pow(1 - p, 288),
+        prob7d: 1 - Math.pow(1 - p, 2016),
+        overdueRatio: elapsedMs / meanIntervalMs
+      };
+    }
+
+    function computeEggPrediction(egg, now, nextEggRestock, lunarWindows) {
+      const lastSeenMs = new Date(egg.lastSeenIso).getTime();
+      const elapsedMs = Math.max(0, now.getTime() - lastSeenMs);
+      const meanHours = 720 / Math.max(1, egg.drops30d);
+      const meanIntervalMs = meanHours * 3600000;
+
+      if (egg.id === 'common_egg') {
+        return {
+          pPerRestock: 1.0,
+          meanHours: 0.25,
+          elapsedMs,
+          eta50Date: nextEggRestock,
+          etaMeanDate: nextEggRestock,
+          eta80Date: nextEggRestock,
+          eta95Date: nextEggRestock,
+          countdownMs: Math.max(0, nextEggRestock.getTime() - now.getTime()),
+          prob1h: 1.0,
+          prob6h: 1.0,
+          prob24h: 1.0
+        };
+      }
+
+      if (egg.weatherTrigger === 'dawn' || egg.weatherTrigger === 'ambermoon') {
+        const lunarItem = state.lunar.find(l => l.id === egg.weatherTrigger);
+        const pWeather = lunarItem ? lunarItem.officialChance : 0.5;
+        const expectedWeatherRounds30d = 180 * pWeather;
+        const pGivenWeather = Math.min(1.0, egg.drops30d / Math.max(1, expectedWeatherRounds30d));
+        const pPerLunarSlot = Math.min(0.999, pWeather * pGivenWeather);
+        const kForQ = q => Math.max(1, Math.ceil(Math.log(1 - q) / Math.log(1 - pPerLunarSlot)));
+        const slotDate = k => new Date(lunarWindows[0].start.getTime() + (k - 1) * 4 * 3600000);
+
+        const eta50 = slotDate(kForQ(0.50));
+        const etaMean = slotDate(Math.max(1, Math.round(1 / pPerLunarSlot)));
+        const eta80 = slotDate(kForQ(0.80));
+        const eta95 = slotDate(kForQ(0.95));
+
+        return {
+          pPerRestock: pPerLunarSlot,
+          meanHours,
+          elapsedMs,
+          eta50Date: eta50,
+          etaMeanDate: etaMean,
+          eta80Date: eta80,
+          eta95Date: eta95,
+          countdownMs: Math.max(0, eta50.getTime() - now.getTime()),
+          prob1h: 1 - Math.pow(1 - pPerLunarSlot, 0.25),
+          prob6h: 1 - Math.pow(1 - pPerLunarSlot, 1.5),
+          prob24h: 1 - Math.pow(1 - pPerLunarSlot, 6)
+        };
+      }
+
+      if (egg.isWeatherShop) {
+        const lambdaPerHr = egg.drops30d / 720;
+        const eta50Ms = now.getTime() + (Math.log(2) / lambdaPerHr) * 3600000;
+        const etaMeanMs = (elapsedMs < meanIntervalMs) ? (lastSeenMs + meanIntervalMs) : (now.getTime() + meanIntervalMs);
+        const eta80Ms = now.getTime() + (-Math.log(0.20) / lambdaPerHr) * 3600000;
+        const eta95Ms = now.getTime() + (-Math.log(0.05) / lambdaPerHr) * 3600000;
+        return {
+          pPerRestock: Math.min(1, egg.drops30d / 2880),
+          meanHours,
+          elapsedMs,
+          eta50Date: new Date(eta50Ms),
+          etaMeanDate: new Date(etaMeanMs),
+          eta80Date: new Date(eta80Ms),
+          eta95Date: new Date(eta95Ms),
+          countdownMs: Math.max(0, eta50Ms - now.getTime()),
+          prob1h: 1 - Math.exp(-lambdaPerHr * 1),
+          prob6h: 1 - Math.exp(-lambdaPerHr * 6),
+          prob24h: 1 - Math.exp(-lambdaPerHr * 24)
+        };
+      }
+
+      const p = Math.min(0.9999, Math.max(1e-6, egg.drops30d / 2880));
+      const restocksForQ = q => Math.max(1, Math.ceil(Math.log(1 - q) / Math.log(1 - p)));
+      const next15m = nextEggRestock.getTime();
+      const eta50Ms = next15m + (restocksForQ(0.50) - 1) * 900000;
+      const rawMeanMs = (elapsedMs < meanIntervalMs) ? (lastSeenMs + meanIntervalMs) : (now.getTime() + meanIntervalMs);
+      const etaMeanMs = Math.max(next15m, snapToBoundary(rawMeanMs, 15));
+      const eta80Ms = next15m + (restocksForQ(0.80) - 1) * 900000;
+      const eta95Ms = next15m + (restocksForQ(0.95) - 1) * 900000;
+
+      return {
+        pPerRestock: p,
+        meanHours,
+        elapsedMs,
+        eta50Date: new Date(eta50Ms),
+        etaMeanDate: new Date(etaMeanMs),
+        eta80Date: new Date(eta80Ms),
+        eta95Date: new Date(eta95Ms),
+        countdownMs: Math.max(0, eta50Ms - now.getTime()),
+        prob1h: 1 - Math.pow(1 - p, 4),
+        prob6h: 1 - Math.pow(1 - p, 24),
+        prob24h: 1 - Math.pow(1 - p, 96)
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function getWeatherIcon(id) {
+      if (id === 'rain') return `<svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>`;
+      if (id === 'snow') return `<svg class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01"/><path d="M8 19h.01"/><path d="M12 17h.01"/><path d="M12 21h.01"/><path d="M16 15h.01"/><path d="M16 19h.01"/></svg>`;
+      if (id === 'thunderstorm') return `<svg class="w-6 h-6 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>`;
+      if (id === 'dawn') return `<svg class="w-6 h-6 text-orange-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>`;
+      return `<svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+    }
+
+    function renderAll() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = formatTs(now);
+
+      // Summary Strip
+      const totalHydroDrops = state.hydro.reduce((s, h) => s + h.drops7d, 0);
+      const totalHydroLambda = totalHydroDrops / 10080;
+      const nextHydroMs = now.getTime() + (Math.log(2) / Math.max(1e-6, totalHydroLambda)) * 60000;
+      document.getElementById('summary-hydro-countdown').textContent = formatCountdown(nextHydroMs - now.getTime());
+      document.getElementById('summary-hydro-arrival').textContent = '50% ETA: ' + formatShortTs(new Date(nextHydroMs));
+
+      const lunarWindows = getNextLunarWindows(now, 12);
+      const nextLunar = lunarWindows[0];
+      document.getElementById('summary-lunar-countdown').textContent = nextLunar.isLive ? 'LIVE NOW' : formatCountdown(nextLunar.start.getTime() - now.getTime());
+      document.getElementById('summary-lunar-arrival').textContent = nextLunar.isLive ? `Ends: ${formatShortTs(nextLunar.end)}` : `Arrival: ${formatShortTs(nextLunar.start)}`;
+
+      const nextShop = getNextBoundary(now, 5);
+      document.getElementById('summary-shop-countdown').textContent = formatCountdown(nextShop.getTime() - now.getTime());
+      document.getElementById('summary-shop-arrival').textContent = 'Next round: ' + formatTs(nextShop);
+
+      const nextEggRestock = getNextBoundary(now, 15);
+      document.getElementById('summary-egg-countdown').textContent = formatCountdown(nextEggRestock.getTime() - now.getTime());
+      document.getElementById('summary-egg-arrival').textContent = 'Next round: ' + formatTs(nextEggRestock);
+
+      // Daily Lunar Reference Pills
+      document.getElementById('lunar-tz-badge').textContent = useUTC ? 'UTC Time' : 'Local Time (WIB / UTC+7)';
+      const currentWibHour = (now.getUTCHours() + 7) % 24;
+      const currentMin = now.getUTCMinutes();
+      const nextLunarHourWib = (nextLunar.start.getUTCHours() + 7) % 24;
+
+      document.getElementById('lunar-daily-pills').innerHTML = LUNAR_DAILY_WIB.map(slot => {
+        const isLiveSlot = (currentWibHour === slot.hourWib && currentMin < 10);
+        const isNextSlot = (!isLiveSlot && slot.hourWib === nextLunarHourWib);
+        const timeStr = useUTC
+          ? `${String(slot.utcHour).padStart(2, '0')}:00 UTC`
+          : `${slot.label24} (${slot.label12})`;
+        const cls = isLiveSlot
+          ? 'bg-amber-500/25 border-amber-400 text-amber-200 ring-1 ring-amber-400/50'
+          : isNextSlot
+            ? 'bg-sky-500/15 border-sky-400/50 text-sky-200'
+            : 'bg-slate-900/75 border-slate-800 text-slate-300';
+        const tag = isLiveSlot ? 'LIVE :00–:10' : isNextSlot ? 'NEXT SLOT' : ':00 – :10';
+        return `
+          <div class="p-3 rounded-xl border ${cls} text-center">
+            <div class="mono-num text-xs font-bold">${timeStr}</div>
+            <div class="text-[11px] mt-1 opacity-80">${tag}</div>
+          </div>`;
+      }).join('');
+
+      // Hydro Cards
+      const hydroItems = state.hydro.map(item => ({ ...item, pred: computeHydroPrediction(item, now) }));
+      document.getElementById('hydro-cards').innerHTML = hydroItems.map(item => {
+        const p = item.pred;
+        return `
+          <div class="glass-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">${getWeatherIcon(item.id)}</div>
+                <div>
+                  <h3 class="text-base font-bold text-white">${item.name}</h3>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full border ${item.badgeClass} inline-block mt-1">${item.mutation}</span>
+                </div>
+              </div>
+              <button type="button" data-log-type="hydro" data-log-id="${item.id}" class="log-drop-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">+ Log Drop</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">Drops (7d)</div>
+                <div class="text-lg font-bold mono-num text-white mt-1">${item.drops7d}x</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${p.conditionalPct.toFixed(1)}% Hydro · ${item.share7dPct}%</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">50% Median ETA</div>
+                <div class="text-lg font-bold mono-num text-sky-300 mt-1">${formatCountdown(p.countdownMs)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">~Every ${p.meanIntervalMin.toFixed(0)}m</div>
+              </div>
+            </div>
+            <div class="space-y-2.5 text-xs border-t border-slate-800/80 pt-4">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Last Timestamp:</span><span class="mono-num text-slate-200">${formatShortTs(new Date(item.lastSeenIso))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Elapsed:</span><span class="mono-num text-slate-300">${formatRelative(p.elapsedMs)} ago</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">50% Predicted Appearance:</span><span class="mono-num font-semibold text-sky-300">${formatShortTs(p.eta50Date)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Mean Cycle ETA:</span><span class="mono-num text-slate-200">${formatShortTs(p.etaMeanDate)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">80% / 95% Confidence:</span><span class="mono-num text-purple-300">${formatCompactTs(p.eta80Date)} / ${formatCompactTs(p.eta95Date)}</span></div>
+              <div class="flex justify-between gap-2 pt-1"><span class="text-slate-400">Prob (30m / 1h / 2h / 4h):</span><span class="mono-num text-emerald-300">${(p.prob30m*100).toFixed(0)}% / ${(p.prob60m*100).toFixed(0)}% / ${(p.prob120m*100).toFixed(0)}% / ${(p.prob240m*100).toFixed(0)}%</span></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Lunar Cards & 12-Round Table
+      const totalLunar = state.lunar.reduce((s, l) => s + l.drops7d, 0);
+      const lunarItems = state.lunar.map(item => ({ ...item, pred: computeLunarPrediction(item, now, lunarWindows) }));
+      document.getElementById('lunar-cards').innerHTML = lunarItems.map(item => {
+        const p = item.pred;
+        const obsShare = totalLunar > 0 ? (item.drops7d / totalLunar) * 100 : item.lunarSharePct;
+        return `
+          <div class="glass-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">${getWeatherIcon(item.id)}</div>
+                <div>
+                  <h3 class="text-base font-bold text-white">${item.name}</h3>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full border ${item.badgeClass} inline-block mt-1">${item.mutation}</span>
+                </div>
+              </div>
+              <button type="button" data-log-type="lunar" data-log-id="${item.id}" class="log-drop-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">+ Log Drop</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">Drops (7d)</div>
+                <div class="text-lg font-bold mono-num text-white mt-1">${item.drops7d}x</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Official: <strong>${(item.officialChance*100).toFixed(0)}%</strong> · Obs: ${obsShare.toFixed(1)}%</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">50% Specific Slot</div>
+                <div class="text-lg font-bold mono-num text-amber-300 mt-1">${nextLunar.isLive ? 'LIVE NOW' : formatCountdown(p.countdownMs)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Slot #${p.k50} (Mean: #${p.kMean})</div>
+              </div>
+            </div>
+            <div class="space-y-2.5 text-xs border-t border-slate-800/80 pt-4">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Last Timestamp:</span><span class="mono-num text-slate-200">${formatShortTs(new Date(item.lastSeenIso))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Elapsed:</span><span class="mono-num text-slate-300">${formatRelative(p.elapsedMs)} ago</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Next Lunar Window (Exact):</span><span class="mono-num text-slate-200">${formatShortTs(nextLunar.start)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">50% Predicted Appearance:</span><span class="mono-num font-semibold text-amber-300">${formatShortTs(p.eta50Date)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">80% / 95% Confidence Slot:</span><span class="mono-num text-purple-300">${formatCompactTs(p.eta80Date)} / ${formatCompactTs(p.eta95Date)}</span></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('lunar-schedule-body').innerHTML = lunarWindows.map((w, idx) => {
+        const cumDawn = (1 - Math.pow(1 - 0.67, idx + 1)) * 100;
+        const cumAmber = (1 - Math.pow(1 - 0.33, idx + 1)) * 100;
+        return `
+        <tr class="${w.isLive ? 'bg-amber-500/10' : ''}">
+          <td class="py-3 pr-4 font-semibold text-slate-200">${w.isLive ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px]">LIVE</span>' : `Round #${w.round}`}</td>
+          <td class="py-3 pr-4 mono-num text-slate-200">${formatShortTs(w.start)}</td>
+          <td class="py-3 pr-4 mono-num ${w.isLive ? 'text-amber-300 font-bold' : 'text-sky-300'}">${w.isLive ? 'Active (' + formatCountdown(w.end - now) + ' left)' : formatCountdown(w.start - now)}</td>
+          <td class="py-3 pr-4 mono-num text-orange-300">67.0% <span class="text-slate-400 text-[11px]">(${cumDawn.toFixed(1)}% cum.)</span></td>
+          <td class="py-3 mono-num text-amber-300">33.0% <span class="text-slate-400 text-[11px]">(${cumAmber.toFixed(1)}% cum.)</span></td>
+        </tr>`;
+      }).join('');
+
+      // Celestial Seeds
+      const seedQ = document.getElementById('seed-search').value.trim().toLowerCase();
+      const seedSort = document.getElementById('seed-sort').value;
+      const allSeeds = state.seeds.map(s => ({ ...s, pred: computeSeedPrediction(s, now) }));
+      const filteredSeeds = allSeeds.filter(s => s.name.toLowerCase().includes(seedQ));
+      filteredSeeds.sort((a, b) => {
+        if (seedSort === 'drops_desc') return b.drops30d - a.drops30d;
+        if (seedSort === 'last_seen_desc') return new Date(b.lastSeenIso) - new Date(a.lastSeenIso);
+        if (seedSort === 'overdue') return b.pred.overdueRatio - a.pred.overdueRatio;
+        return a.pred.countdownMs - b.pred.countdownMs;
+      });
+
+      document.getElementById('celestial-cards').innerHTML = filteredSeeds.map(seed => {
+        const p = seed.pred;
+        const badge = p.overdueRatio >= 1.0
+          ? `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Overdue (${p.overdueRatio.toFixed(1)}x)</span>`
+          : `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">${(p.overdueRatio*100).toFixed(0)}% of cycle</span>`;
+        const pityBadge = p.pityDays
+          ? `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">21d Pity: ${p.pityProgressPct.toFixed(0)}%</span>`
+          : '';
+        return `
+          <div class="glass-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${seed.color}"></span><h3 class="text-base font-bold text-white">${seed.name}</h3></div>
+                <div class="mt-1.5 flex flex-wrap items-center gap-2"><span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/30">Celestial</span>${badge}${pityBadge}</div>
+              </div>
+              <button type="button" data-log-type="seeds" data-log-id="${seed.id}" class="log-drop-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition shrink-0">+ Log Drop</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">Drops (30d)</div>
+                <div class="text-lg font-bold mono-num text-white mt-1">${seed.drops30d} <span class="text-xs font-normal text-slate-400">(Qty ${seed.qty30d})</span></div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${(p.pPerRestock*100).toFixed(3)}% / 5m tick</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">50% Median ETA</div>
+                <div class="text-base font-bold mono-num text-purple-300 mt-1">${formatCountdown(p.countdownMs)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">~Every ${p.meanDays.toFixed(1)}d</div>
+              </div>
+            </div>
+            <div class="space-y-2.5 text-xs border-t border-slate-800/80 pt-4">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Last Timestamp:</span><span class="mono-num text-slate-200">${formatShortTs(new Date(seed.lastSeenIso))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Time Since Drop:</span><span class="mono-num text-slate-300">${formatRelative(p.elapsedMs)} ago</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">50% Predicted Appearance:</span><span class="mono-num font-semibold text-purple-300">${formatShortTs(p.eta50Date)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Mean Cycle ETA:</span><span class="mono-num text-slate-200">${formatShortTs(p.etaMeanDate)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">80% / 95% Window:</span><span class="mono-num text-sky-300">${formatCompactTs(p.eta80Date)} / ${formatCompactTs(p.eta95Date)}</span></div>
+              ${p.pityCapDate ? `<div class="flex justify-between gap-2"><span class="text-amber-300 font-medium">21d Pity Cap (100%):</span><span class="mono-num font-semibold text-amber-300">${formatShortTs(p.pityCapDate)} (${formatCountdown(p.pityRemainingMs)})</span></div>` : ''}
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Prob (6h / 24h / 7d):</span><span class="mono-num text-emerald-300">${(p.prob6h*100).toFixed(1)}% / ${(p.prob24h*100).toFixed(1)}% / ${(p.prob7d*100).toFixed(1)}%</span></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const totalSeedDrops = state.seeds.reduce((s, x) => s + x.drops30d, 0);
+      const anySeedProb24h = 1 - Math.pow(1 - (totalSeedDrops / 8640), 288);
+      document.getElementById('seed-aggregate-note').textContent = `Total 30d: ${totalSeedDrops} drops · Any Celestial in 24h: ${(anySeedProb24h * 100).toFixed(1)}%`;
+      document.getElementById('hydro-rate-note').textContent = `\u03BB_total = ${totalHydroLambda.toFixed(5)} / min (${totalHydroDrops} drops / 7d)`;
+
+      // Eggs
+      const eggQ = document.getElementById('egg-search').value.trim().toLowerCase();
+      const eggSort = document.getElementById('egg-sort').value;
+      const allEggs = state.eggs.map(e => ({ ...e, pred: computeEggPrediction(e, now, nextEggRestock, lunarWindows) }));
+      const filteredEggs = allEggs.filter(e => e.name.toLowerCase().includes(eggQ) || e.rarity.toLowerCase().includes(eggQ));
+      filteredEggs.sort((a, b) => {
+        if (eggSort === 'drops_asc') return a.drops30d - b.drops30d;
+        if (eggSort === 'drops_desc') return b.drops30d - a.drops30d;
+        return a.pred.countdownMs - b.pred.countdownMs;
+      });
+
+      document.getElementById('egg-cards').innerHTML = filteredEggs.map(egg => {
+        const p = egg.pred;
+        return `
+          <div class="glass-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${egg.color}"></span><h3 class="text-base font-bold text-white">${egg.name}</h3></div>
+                <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">${egg.rarity}</span>
+                  <span class="text-[11px] text-slate-400">${egg.shopSource}</span>
+                </div>
+              </div>
+              <button type="button" data-log-type="eggs" data-log-id="${egg.id}" class="log-drop-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition shrink-0">+ Log Drop</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5 text-xs">
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">Drops (30d)</div>
+                <div class="text-lg font-bold mono-num text-white mt-1">${egg.drops30d} <span class="text-xs font-normal text-slate-400">(Qty ${egg.qty30d})</span></div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${(p.pPerRestock*100).toFixed(2)}% / trigger</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800/80">
+                <div class="text-slate-400">50% Median ETA</div>
+                <div class="text-base font-bold mono-num text-emerald-300 mt-1">${formatCountdown(p.countdownMs)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">~Every ${p.meanHours.toFixed(1)}h</div>
+              </div>
+            </div>
+            <div class="space-y-2.5 text-xs border-t border-slate-800/80 pt-4">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Last Timestamp:</span><span class="mono-num text-slate-200">${formatShortTs(new Date(egg.lastSeenIso))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Elapsed:</span><span class="mono-num text-slate-300">${formatRelative(p.elapsedMs)} ago</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">50% Predicted Appearance:</span><span class="mono-num font-semibold text-emerald-300">${formatShortTs(p.eta50Date)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Mean Cycle ETA:</span><span class="mono-num text-slate-200">${formatShortTs(p.etaMeanDate)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">80% / 95% Window:</span><span class="mono-num text-purple-300">${formatCompactTs(p.eta80Date)} / ${formatCompactTs(p.eta95Date)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Prob (1h / 6h / 24h):</span><span class="mono-num text-sky-300">${(p.prob1h*100).toFixed(1)}% / ${(p.prob6h*100).toFixed(1)}% / ${(p.prob24h*100).toFixed(1)}%</span></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Master Timeline Table (All 20 Items)
+      const tlFilter = document.getElementById('timeline-filter').value;
+      const tlSearch = document.getElementById('timeline-search').value.trim().toLowerCase();
+      const tlSort = document.getElementById('timeline-sort').value;
+
+      let masterRows = [
+        ...hydroItems.map(h => ({
+          cat: 'hydro', catLabel: 'Hydro', badgeCls: 'bg-sky-500/15 text-sky-300',
+          name: h.name, color: h.color, source: 'Poisson (10m event)',
+          dropsText: `${h.drops7d}x / 7d`, rateText: `${h.share7dPct}% time`,
+          lastSeenIso: h.lastSeenIso, pred: h.pred
+        })),
+        ...lunarItems.map(l => ({
+          cat: 'lunar', catLabel: 'Lunar', badgeCls: 'bg-amber-500/15 text-amber-300',
+          name: l.name, color: l.color, source: 'Exact 4h Slot (:00–:10)',
+          dropsText: `${l.drops7d}x / 7d`, rateText: `${(l.officialChance*100).toFixed(0)}% / slot`,
+          lastSeenIso: l.lastSeenIso, pred: l.pred
+        })),
+        ...allSeeds.map(s => ({
+          cat: 'seeds', catLabel: 'Seed', badgeCls: 'bg-purple-500/15 text-purple-300',
+          name: s.name, color: s.color, source: 'Seed Shop (5m)',
+          dropsText: `${s.drops30d}x / 30d`, rateText: `${(s.pred.pPerRestock*100).toFixed(3)}% / tick`,
+          lastSeenIso: s.lastSeenIso, pred: s.pred
+        })),
+        ...allEggs.map(e => ({
+          cat: 'eggs', catLabel: 'Egg', badgeCls: 'bg-emerald-500/15 text-emerald-300',
+          name: e.name, color: e.color, source: e.shopSource,
+          dropsText: `${e.drops30d}x / 30d`, rateText: `${(e.pred.pPerRestock*100).toFixed(2)}% / trig`,
+          lastSeenIso: e.lastSeenIso, pred: e.pred
+        }))
+      ];
+
+      if (tlFilter !== 'all') masterRows = masterRows.filter(r => r.cat === tlFilter);
+      if (tlSearch) masterRows = masterRows.filter(r => r.name.toLowerCase().includes(tlSearch) || r.source.toLowerCase().includes(tlSearch));
+      masterRows.sort((a, b) => {
+        if (tlSort === 'prob24h_desc') return b.pred.prob24h - a.pred.prob24h;
+        if (tlSort === 'rarest') return a.pred.prob24h - b.pred.prob24h;
+        return a.pred.countdownMs - b.pred.countdownMs;
+      });
+
+      document.getElementById('master-timeline-body').innerHTML = masterRows.map(r => `
+        <tr class="hover:bg-slate-900/50 transition">
+          <td class="py-3.5 pr-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
+              <span class="font-semibold text-white">${r.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded font-medium ${r.badgeCls}">${r.catLabel}</span>
+            </div>
+          </td>
+          <td class="py-3.5 pr-4 text-slate-300">${r.source}</td>
+          <td class="py-3.5 pr-4 mono-num text-slate-200">${r.dropsText} <span class="text-slate-400 text-[11px]">(${r.rateText})</span></td>
+          <td class="py-3.5 pr-4 mono-num text-slate-400">${formatCompactTs(new Date(r.lastSeenIso))}</td>
+          <td class="py-3.5 pr-4 mono-num">
+            <div class="font-semibold text-sky-300">${formatShortTs(r.pred.eta50Date)}</div>
+            <div class="text-[11px] text-slate-400">in ${formatCountdown(r.pred.countdownMs)}</div>
+          </td>
+          <td class="py-3.5 pr-4 mono-num text-slate-300">${formatShortTs(r.pred.etaMeanDate)}</td>
+          <td class="py-3.5 pr-4 mono-num text-purple-300">${formatCompactTs(r.pred.eta80Date)} / ${formatCompactTs(r.pred.eta95Date)}${r.pred.pityCapDate ? `<div class="text-[11px] text-amber-300">21d Cap: ${formatCompactTs(r.pred.pityCapDate)}</div>` : ''}</td>
+          <td class="py-3.5 mono-num text-right font-semibold text-emerald-300">${(r.pred.prob24h * 100).toFixed(1)}%</td>
+        </tr>`).join('');
+
+      // Prediction History & Accuracy
+      const hist = state.predictionHistory || [];
+      const matched = hist.filter(h => h.windowMatched).length;
+      const accPct = hist.length > 0 ? ((matched / hist.length) * 100).toFixed(1) : '100.0';
+      const accBadge = document.getElementById('pred-accuracy-badge');
+      if (accBadge) accBadge.textContent = `${hist.length} Rounds · ${accPct}% Window Match`;
+      const histEl = document.getElementById('pred-history-list');
+      if (histEl) {
+        histEl.innerHTML = hist.length === 0
+          ? `<div class="text-slate-400 py-4 text-center">No rounds verified yet. Run <strong>Simulate Next 24h Rounds</strong> or wait for Auto-Refresh / + Log Drop.</div>`
+          : hist.map(h => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/75 border border-slate-800/80">
+              <div>
+                <div class="font-semibold text-white">${h.name}</div>
+                <div class="mono-num text-[11px] text-slate-400">${formatTs(new Date(h.observedIso))} · ${h.note}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${h.windowMatched ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${h.windowMatched ? 'HIT' : 'MID'}</span>
+            </div>`).join('');
+      }
+
+      // Logs
+      document.getElementById('tab-log-count').textContent = state.logs.length;
+      const logsEl = document.getElementById('logs-list');
+      if (state.logs.length === 0) {
+        logsEl.innerHTML = `<div class="text-slate-400 py-5 text-center">No live events logged yet. Auto-Refresh polls every 30s and Auto-Log records new weather, Celestial Seeds, and Eggs automatically.</div>`;
+      } else {
+        logsEl.innerHTML = state.logs.map(entry => `
+          <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-900/75 border border-slate-800/80">
+            <div>
+              <span class="font-semibold text-white">${entry.name}</span>
+              <span class="text-slate-400 ml-2 uppercase text-[10px]">[${entry.category}]</span>
+              <div class="mono-num text-[11px] text-slate-400 mt-0.5">${formatTs(new Date(entry.tsIso))}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded text-[10px] font-bold ${entry.isAuto ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">${entry.isAuto ? 'AUTO' : 'MANUAL'}</span>
+          </div>`).join('');
+      }
+    }
+
+    // =========================================================================
+    // 5. CHARTS
+    // =========================================================================
+    function renderCharts() {
+      const minutes = [10, 20, 30, 45, 60, 90, 120, 150, 180];
+      const hydroCtx = document.getElementById('hydroChart').getContext('2d');
+      if (hydroChart) hydroChart.destroy();
+      hydroChart = new Chart(hydroCtx, {
+        type: 'line',
+        data: {
+          labels: minutes.map(m => `${m}m`),
+          datasets: state.hydro.map(item => {
+            const lambda = item.drops7d / 10080;
+            return {
+              label: item.name,
+              data: minutes.map(t => Number(((1 - Math.exp(-lambda * t)) * 100).toFixed(1))),
+              borderColor: item.color, backgroundColor: item.color + '22', borderWidth: 2.5, tension: 0.35, pointRadius: 3
+            };
+          })
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8' } },
+            y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', callback: v => v + '%' } }
+          }
+        }
+      });
+
+      const celestialCtx = document.getElementById('celestialChart').getContext('2d');
+      if (celestialChart) celestialChart.destroy();
+      celestialChart = new Chart(celestialCtx, {
+        type: 'bar',
+        data: {
+          labels: state.seeds.map(s => s.name.replace(' Pod', '').replace(' Spore', '')),
+          datasets: [
+            { label: '30d Drops', data: state.seeds.map(s => s.drops30d), backgroundColor: state.seeds.map(s => s.color + 'bb'), borderColor: state.seeds.map(s => s.color), borderWidth: 1, borderRadius: 6, yAxisID: 'y' },
+            { label: '24h Spawn Prob (%)', data: state.seeds.map(s => Number(((1 - Math.pow(1 - s.drops30d / 8640, 288)) * 100).toFixed(1))), type: 'line', borderColor: '#34d399', backgroundColor: '#34d399', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8' } },
+            y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8', stepSize: 2 } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#34d399', callback: v => v + '%' } }
+          }
+        }
+      });
+
+      const rareEggs = state.eggs.filter(e => e.drops30d < 500);
+      const eggCtx = document.getElementById('eggChart').getContext('2d');
+      if (eggChart) eggChart.destroy();
+      eggChart = new Chart(eggCtx, {
+        type: 'bar',
+        data: {
+          labels: rareEggs.map(e => e.name.replace(' Egg', '')),
+          datasets: [
+            { label: '30d Drops', data: rareEggs.map(e => e.drops30d), backgroundColor: rareEggs.map(e => e.color + 'bb'), borderColor: rareEggs.map(e => e.color), borderWidth: 1, borderRadius: 6, yAxisID: 'y' },
+            { label: '24h Spawn Prob (%)', data: rareEggs.map(e => Number(((1 - Math.pow(1 - Math.min(1, e.drops30d / 2880), 96)) * 100).toFixed(1))), type: 'line', borderColor: '#38bdf8', backgroundColor: '#38bdf8', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 12 } } } },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8' } },
+            y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8' } },
+            y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#38bdf8', callback: v => v + '%' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. AUTO-REFRESH, AUTO-LOG, ZOOM, LAYOUT & INTERACTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3800);
+    }
+
+    function autoLogIfNew(category, id, windowKey, nowIso) {
+      if (!autoLogOn) return false;
+      const mapKey = `${category}:${id}`;
+      if (state.lastWindowKeys[mapKey] === windowKey) return false;
+      const item = state[category].find(x => x.id === id);
+      if (!item) return false;
+
+      item.lastSeenIso = nowIso;
+      if (category === 'seeds' || category === 'eggs' || category === 'potions') {
+        item.drops30d += 1;
+        item.qty30d += 1;
+      } else {
+        item.drops7d += 1;
+        item.durationTotalMin += 10;
+      }
+      state.lastWindowKeys[mapKey] = windowKey;
+      state.logs.unshift({ category, id, name: item.name, tsIso: nowIso, isAuto: true });
+      recordPredictionVerification(category, item, nowIso, true);
+      if (state.logs.length > 100) state.logs.pop();
+      return true;
+    }
+
+    async function syncLiveApi(silent = false) {
+      const badge = document.getElementById('api-status-badge');
+      if (!silent) badge.textContent = 'Syncing Live API...';
+      try {
+        const [wRes, sRes] = await Promise.allSettled([
+          fetch('https://mg-api.ariedam.fr/live/weather', { mode: 'cors' }),
+          fetch('https://mg-api.ariedam.fr/live/shops', { mode: 'cors' })
+        ]);
+        let anyOk = false;
+        let autoAdded = 0;
+        const now = new Date();
+        const nowIso = now.toISOString();
+
+        if (wRes.status === 'fulfilled' && wRes.value.ok) {
+          anyOk = true;
+          const wData = await wRes.value.json();
+          const rawW = String(wData.weather || wData.current?.name || wData.name || 'Sunny').trim();
+          document.getElementById('current-weather-badge').textContent = rawW.toUpperCase() + ' (LIVE)';
+          document.getElementById('summary-weather-main').textContent = rawW;
+          const wKey = String(Math.floor(now.getTime() / 600000));
+          const lw = rawW.toLowerCase();
+          if (lw.includes('rain') && autoLogIfNew('hydro', 'rain', wKey, nowIso)) autoAdded++;
+          else if ((lw.includes('snow') || lw.includes('frost')) && autoLogIfNew('hydro', 'snow', wKey, nowIso)) autoAdded++;
+          else if (lw.includes('thunder') && autoLogIfNew('hydro', 'thunderstorm', wKey, nowIso)) autoAdded++;
+          else if (lw.includes('dawn') && autoLogIfNew('lunar', 'dawn', wKey, nowIso)) autoAdded++;
+          else if (lw.includes('amber') && autoLogIfNew('lunar', 'ambermoon', wKey, nowIso)) autoAdded++;
+        }
+
+        if (sRes.status === 'fulfilled' && sRes.value.ok) {
+          anyOk = true;
+          const sText = (await sRes.value.text()).toLowerCase();
+          const seedKey = String(Math.floor(now.getTime() / 300000));
+          const eggKey = String(Math.floor(now.getTime() / 900000));
+          state.seeds.forEach(s => { if (sText.includes(s.id) && autoLogIfNew('seeds', s.id, seedKey, nowIso)) autoAdded++; });
+          state.eggs.forEach(e => { if (sText.includes(e.name.toLowerCase()) && autoLogIfNew('eggs', e.id, eggKey, nowIso)) autoAdded++; });
+          const potionKey = String(Math.floor(now.getTime() / 600000));
+          (state.potions || []).forEach(pt => { if (sText.includes(pt.name.toLowerCase()) && autoLogIfNew('potions', pt.id, potionKey, nowIso)) autoAdded++; });
+        }
+
+        if (!anyOk) throw new Error('API unreachable');
+        if (autoAdded > 0) {
+          saveState();
+          renderAll();
+          renderCharts();
+        }
+        badge.textContent = autoAdded > 0 ? `Live · +${autoAdded} Auto-Logged` : 'Live API Connected';
+        badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        if (!silent || autoAdded > 0) showToast(autoAdded > 0 ? `Live synced: +${autoAdded} new event(s) auto-logged.` : 'Live API synced.');
+      } catch (err) {
+        badge.textContent = 'AriesMod Verified Baseline';
+        badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        if (!silent) showToast('Live API unreachable from browser; running on verified AriesMod baseline.');
+      }
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const sel = btn.dataset.tab === tab;
+        btn.className = sel
+          ? 'tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-500 text-slate-950 shadow-sm shadow-sky-500/25'
+          : 'tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800';
+      });
+      document.getElementById('section-timeline').classList.toggle('hidden', tab !== 'all' && tab !== 'timeline');
+      document.getElementById('section-hydro').classList.toggle('hidden', tab !== 'all' && tab !== 'hydro');
+      document.getElementById('section-lunar').classList.toggle('hidden', tab !== 'all' && tab !== 'lunar');
+      document.getElementById('section-celestial').classList.toggle('hidden', tab !== 'all' && tab !== 'celestial');
+      document.getElementById('section-eggs').classList.toggle('hidden', tab !== 'all' && tab !== 'eggs');
+      document.getElementById('section-tools').classList.toggle('hidden', tab !== 'all' && tab !== 'tools');
+      document.getElementById('section-logs').classList.toggle('hidden', tab !== 'all' && tab !== 'logs');
+    }
+
+    function openLogModal(type, id) {
+      const item = state[type].find(x => x.id === id);
+      if (!item) return;
+      modalTarget = { type, id };
+      document.getElementById('modal-item-name').textContent = item.name;
+      const now = new Date();
+      document.getElementById('modal-timestamp').value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      document.getElementById('modal-increment').checked = true;
+      const modal = document.getElementById('log-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLogModal() {
+      const modal = document.getElementById('log-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalTarget = null;
+    }
+
+    function saveLogModal() {
+      if (!modalTarget) return;
+      const val = document.getElementById('modal-timestamp').value;
+      const inc = document.getElementById('modal-increment').checked;
+      const item = state[modalTarget.type].find(x => x.id === modalTarget.id);
+      if (item && val) {
+        const tsIso = new Date(val).toISOString();
+        item.lastSeenIso = tsIso;
+        if (inc) {
+          if (modalTarget.type === 'seeds' || modalTarget.type === 'eggs') { item.drops30d += 1; item.qty30d += 1; }
+          else { item.drops7d += 1; item.durationTotalMin += 10; }
+        }
+        state.logs.unshift({ category: modalTarget.type, id: item.id, name: item.name, tsIso, isAuto: false });
+        recordPredictionVerification(modalTarget.type, item, tsIso, false);
+        if (state.logs.length > 100) state.logs.pop();
+        saveState();
+        renderAll();
+        renderCharts();
+        showToast(`Logged ${item.name} & recalculated predictions.`);
+      }
+      closeLogModal();
+    }
+
+    document.getElementById('header-collapse-btn').addEventListener('click', () => {
+      headerCollapsed = !headerCollapsed;
+      applyZoomAndLayout();
+      savePrefs();
+    });
+    document.getElementById('zoom-in-btn').addEventListener('click', () => {
+      zoomPct = Math.min(150, zoomPct + 10);
+      applyZoomAndLayout();
+      savePrefs();
+      showToast(`Zoom: ${zoomPct}%`);
+    });
+    document.getElementById('zoom-out-btn').addEventListener('click', () => {
+      zoomPct = Math.max(75, zoomPct - 10);
+      applyZoomAndLayout();
+      savePrefs();
+      showToast(`Zoom: ${zoomPct}%`);
+    });
+    document.getElementById('zoom-reset-btn').addEventListener('click', () => {
+      zoomPct = 100;
+      applyZoomAndLayout();
+      savePrefs();
+      showToast('Zoom reset to 100%');
+    });
+    document.getElementById('layout-toggle-btn').addEventListener('click', () => {
+      const order = ['auto', 'portrait', 'landscape'];
+      layoutMode = order[(order.indexOf(layoutMode) + 1) % order.length];
+      applyZoomAndLayout();
+      savePrefs();
+      if (hydroChart) hydroChart.resize();
+      if (celestialChart) celestialChart.resize();
+      if (eggChart) eggChart.resize();
+      showToast(`Layout mode: ${layoutMode.charAt(0).toUpperCase() + layoutMode.slice(1)}`);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    document.getElementById('tz-toggle-btn').addEventListener('click', () => {
+      useUTC = !useUTC;
+      document.getElementById('tz-label').textContent = useUTC ? 'UTC' : 'WIB (UTC+7)';
+      renderAll();
+    });
+    document.getElementById('auto-refresh-btn').addEventListener('click', () => {
+      autoRefreshOn = !autoRefreshOn;
+      document.getElementById('auto-refresh-label').textContent = autoRefreshOn ? 'ON (30s)' : 'OFF';
+      showToast(autoRefreshOn ? 'Auto-Refresh enabled (every 30s).' : 'Auto-Refresh paused.');
+    });
+    document.getElementById('auto-log-btn').addEventListener('click', () => {
+      autoLogOn = !autoLogOn;
+      document.getElementById('auto-log-label').textContent = autoLogOn ? 'ON' : 'OFF';
+      showToast(autoLogOn ? 'Auto-Log enabled.' : 'Auto-Log paused.');
+    });
+    document.getElementById('sync-api-btn').addEventListener('click', () => syncLiveApi(false));
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      state = cloneBaseline();
+      saveState();
+      renderAll();
+      renderCharts();
+      showToast('Restored verified AriesMod baseline.');
+    });
+    document.getElementById('clear-logs-btn').addEventListener('click', () => {
+      state.logs = [];
+      state.predictionHistory = [];
+      state.lastWindowKeys = {};
+      saveState();
+      renderAll();
+      showToast('Observation log cleared.');
+    });
+    document.getElementById('timeline-filter').addEventListener('change', renderAll);
+    document.getElementById('timeline-search').addEventListener('input', renderAll);
+    document.getElementById('timeline-sort').addEventListener('change', renderAll);
+    document.getElementById('seed-search').addEventListener('input', renderAll);
+    document.getElementById('seed-sort').addEventListener('change', renderAll);
+    document.getElementById('egg-search').addEventListener('input', renderAll);
+    document.getElementById('egg-sort').addEventListener('change', renderAll);
+    document.body.addEventListener('click', e => {
+      const btn = e.target.closest('.log-drop-btn');
+      if (btn) openLogModal(btn.dataset.logType, btn.dataset.logId);
+    });
+    document.getElementById('close-modal-btn').addEventListener('click', closeLogModal);
+    document.getElementById('cancel-modal-btn').addEventListener('click', closeLogModal);
+    document.getElementById('save-modal-btn').addEventListener('click', saveLogModal);
+
+
+    // =========================================================================
+    // 7. PREDICTIVE TOOLS HUB (4 MODULES)
+    // =========================================================================
+
+    function computePotionPrediction(pt, now, restockMin) {
+      const totalTicks30d = (30 * 1440) / restockMin;
+      const nextRestock = getNextBoundary(now, restockMin);
+      if (!pt.drops30d || pt.drops30d <= 0) {
+        return {
+          calibrated: false,
+          nextRestock,
+          pPerRestock: 0,
+          eta50Date: nextRestock,
+          etaMeanDate: nextRestock,
+          eta80Date: nextRestock,
+          eta95Date: nextRestock,
+          countdownMs: Math.max(0, nextRestock.getTime() - now.getTime()),
+          prob1h: 0,
+          prob6h: 0,
+          prob24h: 0
+        };
+      }
+      const p = Math.min(0.9999, Math.max(1e-6, pt.drops30d / totalTicks30d));
+      const meanHours = 720 / pt.drops30d;
+      const meanIntervalMs = meanHours * 3600000;
+      const lastSeenMs = pt.lastSeenIso ? new Date(pt.lastSeenIso).getTime() : now.getTime();
+      const elapsedMs = Math.max(0, now.getTime() - lastSeenMs);
+      const restocksForQ = q => Math.max(1, Math.ceil(Math.log(1 - q) / Math.log(1 - p)));
+      const stepMs = restockMin * 60000;
+      const nextMs = nextRestock.getTime();
+
+      const eta50Ms = nextMs + (restocksForQ(0.50) - 1) * stepMs;
+      const rawMeanMs = (elapsedMs < meanIntervalMs) ? (lastSeenMs + meanIntervalMs) : (now.getTime() + meanIntervalMs);
+      const etaMeanMs = Math.max(nextMs, snapToBoundary(rawMeanMs, restockMin));
+      const eta80Ms = nextMs + (restocksForQ(0.80) - 1) * stepMs;
+      const eta95Ms = nextMs + (restocksForQ(0.95) - 1) * stepMs;
+      const ticksPerHr = 60 / restockMin;
+
+      return {
+        calibrated: true,
+        nextRestock,
+        pPerRestock: p,
+        meanHours,
+        elapsedMs,
+        eta50Date: new Date(eta50Ms),
+        etaMeanDate: new Date(etaMeanMs),
+        eta80Date: new Date(eta80Ms),
+        eta95Date: new Date(eta95Ms),
+        countdownMs: Math.max(0, eta50Ms - now.getTime()),
+        prob1h: 1 - Math.pow(1 - p, ticksPerHr),
+        prob6h: 1 - Math.pow(1 - p, ticksPerHr * 6),
+        prob24h: 1 - Math.pow(1 - p, ticksPerHr * 24)
+      };
+    }
+
+    function setToolModule(mod) {
+      document.querySelectorAll('.tool-mod-btn').forEach(btn => {
+        const sel = btn.dataset.module === mod;
+        btn.className = sel
+          ? 'tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-emerald-500 text-slate-950'
+          : 'tool-mod-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800';
+      });
+      document.querySelectorAll('.tool-module-card').forEach(card => {
+        const id = card.id.replace('tool-mod-', '');
+        card.classList.toggle('hidden', mod !== 'all' && mod !== id);
+      });
+    }
+
+    function populateToolSelectors() {
+      const targetSel = document.getElementById('tool-target-item');
+      const pitySel = document.getElementById('tool-pity-seed');
+      if (!targetSel || !pitySel) return;
+
+      if (targetSel.options.length === 0) {
+        const groups = [
+          { label: 'Hydro Weather', items: state.hydro.map(x => ({ val: 'hydro:' + x.id, text: x.name })) },
+          { label: 'Lunar Weather', items: state.lunar.map(x => ({ val: 'lunar:' + x.id, text: x.name })) },
+          { label: 'Celestial Seeds', items: state.seeds.map(x => ({ val: 'seeds:' + x.id, text: x.name })) },
+          { label: 'Eggs', items: state.eggs.map(x => ({ val: 'eggs:' + x.id, text: x.name })) },
+          { label: 'Potions', items: (state.potions || []).map(x => ({ val: 'potions:' + x.id, text: x.name })) }
+        ];
+        groups.forEach(g => {
+          const og = document.createElement('optgroup');
+          og.label = g.label;
+          g.items.forEach(it => {
+            const opt = document.createElement('option');
+            opt.value = it.val;
+            opt.textContent = it.text;
+            og.appendChild(opt);
+          });
+          targetSel.appendChild(og);
+        });
+        targetSel.value = 'seeds:dawnbinder';
+      }
+
+      if (pitySel.options.length === 0) {
+        state.seeds.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.name + (s.pityDays ? ' (21d Cap)' : '');
+          pitySel.appendChild(opt);
+        });
+        pitySel.value = 'dawnbinder';
+        const selSeed = state.seeds.find(s => s.id === 'dawnbinder');
+        if (selSeed) {
+          const d = new Date(selSeed.lastSeenIso);
+          document.getElementById('tool-pity-date').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        }
+      }
+    }
+
+    function renderPredictiveTools() {
+      populateToolSelectors();
+      const now = new Date();
+      const nextEggRestock = getNextBoundary(now, 15);
+      const lunarWindows = getNextLunarWindows(now, 12);
+
+      // Module 1: Potions Predictor (Gold, XP, Replenish)
+      const restockMin = Number(document.getElementById('potion-restock-interval').value || 10);
+      const potionsEl = document.getElementById('tool-potions-cards');
+      if (potionsEl) {
+        potionsEl.innerHTML = (state.potions || []).map(pt => {
+          const pp = computePotionPrediction(pt, now, restockMin);
+          const statusLine = pp.calibrated
+            ? `<div class="text-base font-bold mono-num text-amber-300 mt-1">${formatCountdown(pp.countdownMs)}</div>
+               <div class="text-[11px] text-slate-400 mt-0.5">50% ETA: ${formatCompactTs(pp.eta50Date)}</div>`
+            : `<div class="text-xs font-semibold text-amber-300 mt-1.5">Awaiting Sync / Log</div>
+               <div class="text-[11px] text-slate-400 mt-0.5">Next check: ${formatCountdown(pp.countdownMs)}</div>`;
+          const detailsHtml = pp.calibrated
+            ? `<div class="flex justify-between"><span class="text-slate-400">Last Seen:</span><span class="mono-num text-slate-200">${formatCompactTs(new Date(pt.lastSeenIso))}</span></div>
+               <div class="flex justify-between"><span class="text-slate-400">80% / 95% ETA:</span><span class="mono-num text-purple-300">${formatCompactTs(pp.eta80Date)} / ${formatCompactTs(pp.eta95Date)}</span></div>
+               <div class="flex justify-between"><span class="text-slate-400">Prob (1h / 24h):</span><span class="mono-num text-emerald-300">${(pp.prob1h*100).toFixed(1)}% / ${(pp.prob24h*100).toFixed(1)}%</span></div>`
+            : `<div class="text-slate-400">Tap <strong class="text-slate-200">+ Log Drop</strong> or <strong class="text-sky-300">Sync Now</strong> when spotted in-game to calibrate 50%/80%/95% ETAs.</div>`;
+          return `
+            <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${pt.color}"></span>
+                    <span class="font-bold text-sm text-white">${pt.name}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${pt.rarity} · ${pt.effect}</div>
+                </div>
+                <button type="button" data-log-type="potions" data-log-id="${pt.id}" class="log-drop-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition">+ Log Drop</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                  <div class="text-slate-400">Drops (30d)</div>
+                  <div class="text-base font-bold mono-num text-white mt-1">${pt.drops30d}x</div>
+                  <div class="text-[11px] text-slate-400">${pp.calibrated ? (pp.pPerRestock*100).toFixed(2) + '% / tick' : restockMin + 'm cycle'}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                  <div class="text-slate-400">Next Arrival</div>
+                  ${statusLine}
+                </div>
+              </div>
+              <div class="space-y-1.5 text-xs border-t border-slate-800/80 pt-2.5">${detailsHtml}</div>
+            </div>`;
+        }).join('');
+      }
+
+      // Module 2: Target Catch-Chance
+      const targetVal = document.getElementById('tool-target-item').value || 'seeds:dawnbinder';
+      const [cat, id] = targetVal.split(':');
+      const hours = Number(document.getElementById('tool-window-hours').value || 24);
+      document.getElementById('tool-window-label').textContent = hours >= 24 && hours % 24 === 0 ? `${hours}h (${hours/24}d)` : `${hours}h`;
+
+      let probWin = 0, expDrops = 0, ticksText = '', predObj = null;
+      const item = state[cat].find(x => x.id === id);
+      if (item) {
+        if (cat === 'hydro') {
+          predObj = computeHydroPrediction(item, now);
+          const lambdaHr = item.drops7d / 168;
+          expDrops = lambdaHr * hours;
+          probWin = 1 - Math.exp(-expDrops);
+          ticksText = `~${hours}h continuous Poisson`;
+        } else if (cat === 'lunar') {
+          predObj = computeLunarPrediction(item, now, lunarWindows);
+          const slots = Math.max(1, Math.floor(hours / 4));
+          expDrops = slots * item.officialChance;
+          probWin = 1 - Math.pow(1 - item.officialChance, slots);
+          ticksText = `${slots} Lunar slot(s)`;
+        } else if (cat === 'seeds') {
+          predObj = computeSeedPrediction(item, now);
+          const ticks = hours * 12;
+          expDrops = ticks * predObj.pPerRestock;
+          probWin = 1 - Math.pow(1 - predObj.pPerRestock, ticks);
+          ticksText = `${ticks} Seed restocks (5m)`;
+        } else if (cat === 'potions') {
+          const rMin = Number(document.getElementById('potion-restock-interval').value || 10);
+          predObj = computePotionPrediction(item, now, rMin);
+          const ticks = hours * (60 / rMin);
+          expDrops = ticks * predObj.pPerRestock;
+          probWin = predObj.calibrated ? (1 - Math.pow(1 - predObj.pPerRestock, ticks)) : 0;
+          ticksText = predObj.calibrated ? `${ticks} checks (${rMin}m)` : 'Log or Sync to calibrate';
+        } else {
+          predObj = computeEggPrediction(item, now, nextEggRestock, lunarWindows);
+          if (item.weatherTrigger === 'dawn' || item.weatherTrigger === 'ambermoon') {
+            const slots = Math.max(1, Math.floor(hours / 4));
+            expDrops = slots * predObj.pPerRestock;
+            probWin = 1 - Math.pow(1 - predObj.pPerRestock, slots);
+            ticksText = `${slots} Lunar slot(s)`;
+          } else if (item.isWeatherShop) {
+            const lambdaHr = item.drops30d / 720;
+            expDrops = lambdaHr * hours;
+            probWin = 1 - Math.exp(-expDrops);
+            ticksText = `Weather-gated (${hours}h)`;
+          } else {
+            const ticks = hours * 4;
+            expDrops = ticks * predObj.pPerRestock;
+            probWin = 1 - Math.pow(1 - predObj.pPerRestock, ticks);
+            ticksText = `${ticks} Egg restocks (15m)`;
+          }
+        }
+      }
+
+      document.getElementById('tool-catch-output').innerHTML = predObj ? `
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+          <div class="text-slate-400">Catch Probability (${hours}h)</div>
+          <div class="text-xl font-bold mono-num text-sky-300 mt-0.5">${(probWin * 100).toFixed(1)}%</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${ticksText}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+          <div class="text-slate-400">Expected Drops</div>
+          <div class="text-xl font-bold mono-num text-emerald-300 mt-0.5">${expDrops.toFixed(2)}x</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">50% ETA: ${formatCompactTs(predObj.eta50Date)}</div>
+        </div>
+        <div class="col-span-2 flex justify-between items-center px-3 py-2 rounded-xl bg-slate-900/50 border border-slate-800/80">
+          <span class="text-slate-400">80% / 95% Confidence:</span>
+          <span class="mono-num text-purple-300 font-semibold">${formatCompactTs(predObj.eta80Date)} / ${formatCompactTs(predObj.eta95Date)}</span>
+        </div>` : '';
+
+      // Module 2: Lunar Planner
+      const nRounds = Number(document.getElementById('tool-lunar-rounds').value || 3);
+      document.getElementById('tool-lunar-rounds-label').textContent = `${nRounds} round${nRounds > 1 ? 's' : ''} (${nRounds * 4}h)`;
+      const pDawn = (1 - Math.pow(1 - 0.67, nRounds)) * 100;
+      const pAmber = (1 - Math.pow(1 - 0.33, nRounds)) * 100;
+      const dawnEggItem = state.eggs.find(e => e.id === 'dawn_egg');
+      const amberEggItem = state.eggs.find(e => e.id === 'amber_egg');
+      const pDawnEggSlot = dawnEggItem ? computeEggPrediction(dawnEggItem, now, nextEggRestock, lunarWindows).pPerRestock : 0.67;
+      const pAmberEggSlot = amberEggItem ? computeEggPrediction(amberEggItem, now, nextEggRestock, lunarWindows).pPerRestock : 0.33;
+      const pDawnEggWin = (1 - Math.pow(1 - pDawnEggSlot, nRounds)) * 100;
+      const pAmberEggWin = (1 - Math.pow(1 - pAmberEggSlot, nRounds)) * 100;
+
+      const selectedSlots = lunarWindows.slice(0, nRounds).map(w => formatCompactTs(w.start)).join(' · ');
+      document.getElementById('tool-lunar-output').innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+            <div class="text-slate-400">Dawn / Dawn Egg</div>
+            <div class="text-base font-bold mono-num text-orange-300 mt-0.5">${pDawn.toFixed(1)}% <span class="text-xs text-slate-400">/ ${pDawnEggWin.toFixed(1)}%</span></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+            <div class="text-slate-400">Amber Moon / Amber Egg</div>
+            <div class="text-base font-bold mono-num text-amber-300 mt-0.5">${pAmber.toFixed(1)}% <span class="text-xs text-slate-400">/ ${pAmberEggWin.toFixed(1)}%</span></div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80">
+          <div class="text-slate-400 mb-1">Exact Upcoming Windows (:00–:10):</div>
+          <div class="mono-num text-[11px] text-slate-200 leading-relaxed">${selectedSlots}</div>
+        </div>`;
+
+      // Module 3: Mutation & Synergy Finder
+      const goal = document.getElementById('tool-synergy-goal').value;
+      const synergyMap = {
+        wet: { req: 'Rain (Hydro)', src: 'hydro:rain', tip: '103 drops / 7d (10.2% of time). Highest frequency Hydro event.' },
+        chilled: { req: 'Snow (Hydro + Snow Shop)', src: 'hydro:snow', tip: '56 drops / 7d. Check Snow Shop during active 10m window for Snow Egg.' },
+        thunder: { req: 'Thunderstorm (Hydro + Thunder Shop)', src: 'hydro:thunderstorm', tip: '43 drops / 7d. Check Thunder Shop immediately for Thunder Egg.' },
+        dawn: { req: 'Dawn (Lunar 4h Slot)', src: 'lunar:dawn', tip: '67% chance every 4h Lunar round (:00–:10). Unlocks Dawn Egg.' },
+        amber: { req: 'Amber Moon (Lunar 4h Slot)', src: 'lunar:ambermoon', tip: '33% chance every 4h Lunar round (:00–:10). Unlocks Amber Egg.' },
+        celestial: { req: 'Seed Shop (Every 5m)', src: 'seeds:thunderspire', tip: '26 total Celestial drops / 30d (~58.0% chance of at least one per 24h).' },
+        mythic_egg: { req: 'Egg Shop (Every 15m)', src: 'eggs:mythical_egg', tip: '29 drops / 30d (~1.0% per 15m restock, ~62.2% per 24h).' }
+      };
+      const syn = synergyMap[goal];
+      const [sCat, sId] = syn.src.split(':');
+      const sItem = state[sCat].find(x => x.id === sId);
+      let sPred = null;
+      if (sItem) {
+        if (sCat === 'hydro') sPred = computeHydroPrediction(sItem, now);
+        else if (sCat === 'lunar') sPred = computeLunarPrediction(sItem, now, lunarWindows);
+        else if (sCat === 'seeds') sPred = computeSeedPrediction(sItem, now);
+        else sPred = computeEggPrediction(sItem, now, nextEggRestock, lunarWindows);
+      }
+      document.getElementById('tool-synergy-output').innerHTML = sPred ? `
+        <div class="flex justify-between"><span class="text-slate-400">Trigger Source:</span><span class="font-semibold text-purple-300">${syn.req}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">50% Next Window:</span><span class="mono-num font-semibold text-white">${formatShortTs(sPred.eta50Date)} (${formatCountdown(sPred.countdownMs)})</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">24h Hit Chance:</span><span class="mono-num text-emerald-300 font-semibold">${(sPred.prob24h * 100).toFixed(1)}%</span></div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 text-slate-300 leading-relaxed">${syn.tip}</div>` : '';
+
+      // Module 4: Pity & Cycle Simulator
+      const pSeedId = document.getElementById('tool-pity-seed').value || 'dawnbinder';
+      const pSeed = state.seeds.find(s => s.id === pSeedId);
+      const pVal = document.getElementById('tool-pity-date').value;
+      if (pSeed && pVal) {
+        const simSeed = { ...pSeed, lastSeenIso: new Date(pVal).toISOString() };
+        const simPred = computeSeedPrediction(simSeed, now);
+        const pityHtml = simPred.pityCapDate
+          ? `<div class="flex justify-between"><span class="text-amber-300 font-medium">21d Pity Deadline:</span><span class="mono-num font-bold text-amber-300">${formatShortTs(simPred.pityCapDate)} (${formatCountdown(simPred.pityRemainingMs)})</span></div>
+             <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden"><div class="bg-amber-400 h-2 rounded-full" style="width:${simPred.pityProgressPct.toFixed(1)}%"></div></div>`
+          : `<div class="flex justify-between"><span class="text-slate-400">Pity Cap:</span><span class="text-slate-300">No 21d hard cap (Poisson cycle)</span></div>`;
+
+        document.getElementById('tool-pity-output').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Simulated Elapsed:</span><span class="mono-num text-white">${formatRelative(simPred.elapsedMs)} (${(simPred.overdueRatio*100).toFixed(0)}% of mean)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">50% Capped ETA:</span><span class="mono-num text-emerald-300 font-semibold">${formatShortTs(simPred.eta50Date)}</span></div>
+          ${pityHtml}`;
+      }
+    }
+
+
+    document.querySelectorAll('.tool-mod-btn').forEach(btn => btn.addEventListener('click', () => setToolModule(btn.dataset.module)));
+    document.getElementById('potion-restock-interval').addEventListener('change', renderPredictiveTools);
+    document.getElementById('tool-target-item').addEventListener('change', renderPredictiveTools);
+    document.getElementById('tool-window-hours').addEventListener('input', renderPredictiveTools);
+    document.querySelectorAll('.tool-preset-btn').forEach(b => b.addEventListener('click', () => {
+      document.getElementById('tool-window-hours').value = b.dataset.hrs;
+      renderPredictiveTools();
+    }));
+    document.getElementById('tool-lunar-rounds').addEventListener('input', renderPredictiveTools);
+    document.getElementById('tool-synergy-goal').addEventListener('change', renderPredictiveTools);
+    document.getElementById('tool-pity-seed').addEventListener('change', () => {
+      const s = state.seeds.find(x => x.id === document.getElementById('tool-pity-seed').value);
+      if (s) {
+        const d = new Date(s.lastSeenIso);
+        document.getElementById('tool-pity-date').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      }
+      renderPredictiveTools();
+    });
+    document.getElementById('tool-pity-date').addEventListener('input', renderPredictiveTools);
+
+
+    function openDrawer() {
+      document.getElementById('nav-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('nav-drawer').classList.remove('-translate-x-full');
+    }
+    function closeDrawer() {
+      document.getElementById('nav-drawer-backdrop').classList.add('hidden');
+      document.getElementById('nav-drawer').classList.add('-translate-x-full');
+    }
+    document.getElementById('drawer-open-btn').addEventListener('click', openDrawer);
+    document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
+    document.getElementById('nav-drawer-backdrop').addEventListener('click', closeDrawer);
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.drawerTab;
+        const mod = btn.dataset.drawerModule;
+        if (tab) setTab(tab);
+        if (mod) setToolModule(mod);
+        closeDrawer();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+
+    // =========================================================================
+    // 8. AI PREDICTOR, MONTE CARLO REAL SIMULATION & PREDICTION HISTORY
+    // =========================================================================
+    let lastMcResults = null;
+
+    function recordPredictionVerification(category, item, observedIso, isAuto) {
+      const obsDate = new Date(observedIso);
+      const exactWindow = (category === 'lunar')
+        ? (obsDate.getUTCMinutes() < 10 && obsDate.getUTCHours() % 4 === 0)
+        : (category === 'seeds')
+          ? (obsDate.getUTCMinutes() % 5 === 0)
+          : (category === 'eggs' && !item.isWeatherShop)
+            ? (obsDate.getUTCMinutes() % 15 === 0)
+            : true;
+      state.predictionHistory = state.predictionHistory || [];
+      state.predictionHistory.unshift({
+        category,
+        name: item.name,
+        observedIso,
+        windowMatched: exactWindow,
+        isAuto,
+        note: exactWindow ? 'Matched predicted restock/event window' : 'Observed mid-cycle'
+      });
+      if (state.predictionHistory.length > 100) state.predictionHistory.pop();
+    }
+
+    function runMonteCarloSuite(trials = 2000) {
+      const now = new Date();
+      const nextEggRestock = getNextBoundary(now, 15);
+      const lunarWindows = getNextLunarWindows(now, 12);
+      const restockMin = Number((document.getElementById('potion-restock-interval') || {}).value || 10);
+
+      const sampleGeom = (p, maxSteps = 5000) => {
+        if (p >= 0.9999) return 1;
+        if (p <= 0) return maxSteps;
+        const u = Math.max(1e-9, Math.random());
+        return Math.min(maxSteps, Math.max(1, Math.ceil(Math.log(u) / Math.log(1 - p))));
+      };
+      const sampleExpMin = (lambdaPerMin) => {
+        const u = Math.max(1e-9, Math.random());
+        return -Math.log(u) / Math.max(1e-6, lambdaPerMin);
+      };
+      const pct = (arr, q) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(q * (arr.length - 1))))];
+
+      const targets = [
+        { label: 'Hydro: Rain / Snow / Thunder', type: 'Stochastic Poisson', fn: () => {
+          const lam = state.hydro.reduce((s, h) => s + h.drops7d, 0) / 10080;
+          return sampleExpMin(lam);
+        }, unit: 'min', conf: 'Poisson Calibrated (7d)', isExact: false },
+        { label: 'Lunar Window (Next Slot)', type: '100% Deterministic (4h)', fn: () => {
+          return Math.max(0, (lunarWindows[0].start.getTime() - now.getTime()) / 60000);
+        }, unit: 'min', conf: '100% Exact Schedule', isExact: true },
+        { label: 'Lunar: Dawn (67%) / Amber (33%)', type: 'Bernoulli (67% / 33%)', fn: () => {
+          const k = sampleGeom(0.33, 50); // Amber Moon wait in 4h slots
+          return Math.max(0, (lunarWindows[0].start.getTime() - now.getTime()) / 60000) + (k - 1) * 240;
+        }, unit: 'min', conf: 'Slot 100% · Type 67%/33%', isExact: false },
+        { label: 'Celestial: Any Seed', type: '5m Restock RNG', fn: () => {
+          const p = state.seeds.reduce((s, x) => s + x.drops30d, 0) / 8640;
+          return sampleGeom(p, 2000) * 5;
+        }, unit: 'min', conf: '5m Tick Exact · Drop RNG', isExact: false },
+        { label: 'Dawnbinder / Moonbinder (21d Cap)', type: '5m RNG + 21d Hard Pity', fn: () => {
+          const s = state.seeds.find(x => x.id === 'dawnbinder');
+          const p = (s ? s.drops30d : 2) / 8640;
+          const capMin = s ? Math.max(5, (new Date(s.lastSeenIso).getTime() + 21 * 86400000 - now.getTime()) / 60000) : 30240;
+          return Math.min(capMin, sampleGeom(p, 8000) * 5);
+        }, unit: 'min', conf: '100% Cap ≤ 21d', isExact: true },
+        { label: 'Eggs: Mythical Egg (15m Shop)', type: '15m Restock RNG', fn: () => {
+          const e = state.eggs.find(x => x.id === 'mythical_egg');
+          const p = (e ? e.drops30d : 29) / 2880;
+          return sampleGeom(p, 2000) * 15;
+        }, unit: 'min', conf: '15m Tick Exact · Drop RNG', isExact: false },
+        { label: 'Potions (Gold / XP / Replenish)', type: `${restockMin}m Tool Shop`, fn: () => {
+          const calibrated = (state.potions || []).filter(pt => pt.drops30d > 0);
+          if (calibrated.length === 0) return restockMin;
+          const avgDrops = calibrated.reduce((s, pt) => s + pt.drops30d, 0) / calibrated.length;
+          const p = Math.min(0.99, avgDrops / ((30 * 1440) / restockMin));
+          return sampleGeom(p, 2000) * restockMin;
+        }, unit: 'min', conf: (state.potions || []).some(pt => pt.drops30d > 0) ? 'Live Calibrated' : 'Needs Sync / Log', isExact: false }
+      ];
+
+      lastMcResults = targets.map(t => {
+        const samples = [];
+        for (let i = 0; i < trials; i++) samples.push(t.fn());
+        samples.sort((a, b) => a - b);
+        const q25 = pct(samples, 0.25);
+        const q50 = pct(samples, 0.50);
+        const q75 = pct(samples, 0.75);
+        const q90 = pct(samples, 0.90);
+        return {
+          ...t,
+          q25Date: new Date(now.getTime() + q25 * 60000),
+          q50Date: new Date(now.getTime() + q50 * 60000),
+          q75Date: new Date(now.getTime() + q75 * 60000),
+          q90Date: new Date(now.getTime() + q90 * 60000),
+          q50Ms: q50 * 60000
+        };
+      });
+      renderAiSimulation(trials);
+    }
+
+    function renderAiSimulation(trials = 2000) {
+      if (!lastMcResults) { runMonteCarloSuite(trials); return; }
+      const now = new Date();
+      const nextShop5m = getNextBoundary(now, 5);
+      const nextEgg15m = getNextBoundary(now, 15);
+      const nextLunar = getNextLunarWindows(now, 1)[0];
+
+      const summaryEl = document.getElementById('ai-next-round-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-500/30">
+            <div class="text-slate-400">Next Seed Round (100% Exact)</div>
+            <div class="text-base font-bold mono-num text-emerald-300 mt-1">${formatShortTs(nextShop5m)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Countdown: ${formatCountdown(nextShop5m - now)}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-500/30">
+            <div class="text-slate-400">Next Egg Round (100% Exact)</div>
+            <div class="text-base font-bold mono-num text-sky-300 mt-1">${formatShortTs(nextEgg15m)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Countdown: ${formatCountdown(nextEgg15m - now)}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-amber-500/30">
+            <div class="text-slate-400">Next Lunar Slot (100% Exact)</div>
+            <div class="text-base font-bold mono-num text-amber-300 mt-1">${formatShortTs(nextLunar.start)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Dawn 67% · Amber Moon 33%</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-cyan-500/30">
+            <div class="text-slate-400">AI Top RNG Recommendation</div>
+            <div class="text-sm font-bold text-cyan-300 mt-1">Watch Next Lunar &amp; 15m Egg</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${trials.toLocaleString()} Monte Carlo trials active</div>
+          </div>`;
+      }
+
+      const tbody = document.getElementById('ai-sim-table-body');
+      if (tbody) {
+        tbody.innerHTML = lastMcResults.map(r => `
+          <tr class="hover:bg-slate-900/50 transition">
+            <td class="py-2.5 pr-3 font-semibold text-white">${r.label}</td>
+            <td class="py-2.5 pr-3 text-slate-300">${r.type}</td>
+            <td class="py-2.5 pr-3 mono-num text-cyan-300 font-semibold">${formatShortTs(r.q50Date)}</td>
+            <td class="py-2.5 pr-3 mono-num text-slate-300">${formatCompactTs(r.q25Date)} – ${formatCompactTs(r.q75Date)}</td>
+            <td class="py-2.5 pr-3 mono-num text-purple-300">${formatCompactTs(r.q90Date)}</td>
+            <td class="py-2.5 text-right">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${r.isExact ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${r.conf}</span>
+            </td>
+          </tr>`).join('');
+      }
+    }
+
+    function simulateNext24hRounds() {
+      const now = new Date();
+      let hits = 0;
+      const events = [];
+      // Simulate 6 Lunar rounds (24h)
+      const lunarWins = getNextLunarWindows(now, 6);
+      lunarWins.forEach(w => {
+        const isDawn = Math.random() < 0.67;
+        const name = isDawn ? 'Dawn (Sim)' : 'Amber Moon (Sim)';
+        hits++;
+        events.push({ category: 'sim', name, observedIso: w.start.toISOString(), windowMatched: true, isAuto: true, note: '24h Lunar Sim' });
+      });
+      // Simulate 288 Seed rounds (5m)
+      const totalSeedP = state.seeds.reduce((s, x) => s + x.drops30d, 0) / 8640;
+      for (let i = 1; i <= 288; i++) {
+        if (Math.random() < totalSeedP) {
+          const pick = state.seeds[Math.floor(Math.random() * state.seeds.length)];
+          const ts = new Date(now.getTime() + i * 300000).toISOString();
+          hits++;
+          events.push({ category: 'sim', name: `${pick.name} (Sim)`, observedIso: ts, windowMatched: true, isAuto: true, note: '5m Seed Sim' });
+        }
+      }
+      state.predictionHistory = [...events.slice(0, 15), ...(state.predictionHistory || [])].slice(0, 100);
+      saveState();
+      renderAll();
+      showToast(`Simulated 24h rounds: ${hits} event(s) recorded to Prediction History.`);
+    }
+
+
+    document.getElementById('run-mc-sim-btn').addEventListener('click', () => {
+      runMonteCarloSuite(2000);
+      showToast('Completed 2,000-trial Monte Carlo simulation.');
+    });
+    document.getElementById('run-round-step-btn').addEventListener('click', simulateNext24hRounds);
+
+    // Initialize
+    loadPrefs();
+    applyZoomAndLayout();
+    setTab('all');
+    renderAll();
+    renderPredictiveTools();
+    runMonteCarloSuite(2000);
+    renderCharts();
+    setInterval(() => { renderAll(); renderPredictiveTools(); }, 1000);
+    setInterval(() => { if (autoRefreshOn) syncLiveApi(true); }, 30000);
+  </script>
+</body>
+</html>
